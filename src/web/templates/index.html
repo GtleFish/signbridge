@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignBridge · Quầy F&amp;B</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+</head>
+<body>
+  <main class="launch">
+    <h1>SignBridge</h1>
+    <p>Mở hai màn hình để khách và nhân viên giao tiếp tại quầy.</p>
+    <nav class="actions" aria-label="Màn hình tại quầy">
+      <a class="button" href="{{ url_for('customer') }}" target="_blank" rel="noopener">Mở màn hình khách</a>
+      <a class="button secondary" href="{{ url_for('staff') }}" target="_blank" rel="noopener">Mở màn hình nhân viên</a>
+    </nav>
+  </main>
+</body>
+</html>

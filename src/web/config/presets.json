@@ -1,0 +1,50 @@
+[
+  {
+    "id": "greeting",
+    "label": "Chào khách",
+    "text": "Dạ, em chào anh/chị. Em có thể giúp gì ạ?",
+    "category": "Chào hỏi"
+  },
+  {
+    "id": "confirm",
+    "label": "Đã ghi nhận",
+    "text": "Dạ, em đã ghi nhận yêu cầu của anh/chị ạ.",
+    "category": "Phục vụ"
+  },
+  {
+    "id": "wait",
+    "label": "Vui lòng đợi",
+    "text": "Anh/chị vui lòng đợi em một chút ạ.",
+    "category": "Phục vụ"
+  },
+  {
+    "id": "ready",
+    "label": "Mời nhận món",
+    "text": "Món của anh/chị đã sẵn sàng. Mời anh/chị nhận món ạ.",
+    "category": "Phục vụ"
+  },
+  {
+    "id": "unavailable",
+    "label": "Món đã hết",
+    "text": "Dạ, món này hiện đã hết. Anh/chị chọn món khác giúp em nhé.",
+    "category": "Phục vụ"
+  },
+  {
+    "id": "qr",
+    "label": "Quét mã QR",
+    "text": "Dạ, mời anh/chị quét mã QR tại quầy để thanh toán ạ.",
+    "category": "Thanh toán"
+  },
+  {
+    "id": "cash",
+    "label": "Tiền mặt",
+    "text": "Dạ, anh/chị có thể thanh toán tiền mặt tại quầy ạ.",
+    "category": "Thanh toán"
+  },
+  {
+    "id": "thanks",
+    "label": "Cảm ơn",
+    "text": "Cảm ơn anh/chị đã ghé quán ạ!",
+    "category": "Chào hỏi"
+  }
+]

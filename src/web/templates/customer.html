@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignBridge · Khách hàng</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+</head>
+<body>
+  <header class="customer-header"><h1>SignBridge <span>· Màn hình khách</span></h1></header>
+  <main class="customer-layout">
+    <section class="panel camera" aria-labelledby="cameraTitle">
+      <h2 id="cameraTitle">Ra dấu trước camera</h2>
+      <img class="video" src="{{ url_for('video_feed') }}" width="640" height="480"
+           alt="Hình camera kèm khung xương bàn tay khi phát hiện cử chỉ">
+      <p id="recognition" role="status">Đang kết nối với quầy…</p>
+      <button type="button" id="gestureAction" disabled>Bắt đầu ký hiệu</button>
+    </section>
+    <div class="customer-text">
+      <section class="panel" aria-labelledby="intentTitle">
+        <h2 id="intentTitle">Yêu cầu của bạn</h2>
+        <ul id="signLabels" class="sign-labels" aria-label="Các ký hiệu đã nhận diện"></ul>
+        <p id="intentText" aria-live="polite">Chưa có yêu cầu.</p>
+      </section>
+      <section class="panel staff-reply" aria-labelledby="replyTitle">
+        <h2 id="replyTitle">Phản hồi từ nhân viên</h2>
+        <p id="staffReply" role="status">Đang chờ nhân viên phản hồi.</p>
+      </section>
+    </div>
+  </main>
+  <script type="application/json" id="vocabulary">{{ vocabulary | tojson }}</script>
+  <script type="module" src="{{ url_for('static', filename='js/views/customerView.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# SignBridge — phụ thuộc Python 3.11
+opencv-python==5.0.0.93
+mediapipe==1.0.1
+numpy==2.4.6
+tensorflow==2.21.0
+scikit-learn==1.9.1
+
+# Web UI (giao diện SignBridge)
+Flask==3.0.3
+Flask-SocketIO==5.7.0
+simple-websocket==1.0.0

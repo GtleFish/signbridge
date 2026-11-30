@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignBridge · Nhân viên</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/staff.css') }}">
+</head>
+<body>
+  <header class="staff-header">
+    <div>
+      <h1>SignBridge</h1>
+      <p>Giao tiếp tại quầy</p>
+    </div>
+    <details class="tools">
+      <summary>Công cụ quầy</summary>
+      <section class="tools-panel panel" aria-label="Công cụ quầy">
+        <h2>Nhận diện và kết nối</h2>
+        <p id="connection" role="status">Đang kết nối…</p>
+        <p id="recognition">Đang chờ camera.</p>
+        <label class="voice"><input id="voice" type="checkbox"> Đọc ký hiệu của khách bằng giọng Việt cài trên thiết bị</label>
+        <h2>Giả lập ký hiệu</h2>
+        <div id="mock" class="actions">
+          {% for label, entry in vocabulary.items() %}
+          <button type="button" class="secondary" data-label="{{ label }}" disabled>{{ entry.text }}</button>
+          {% endfor %}
+        </div>
+      </section>
+    </details>
+  </header>
+  <main class="staff-layout">
+    <div class="stack">
+      <section class="panel" aria-labelledby="intentTitle">
+        <h2 id="intentTitle">Yêu cầu của khách</h2>
+        <p id="intentText" class="intent" aria-live="polite">Chưa có yêu cầu.</p>
+        <dl id="slotList" class="slots"></dl>
+      </section>
+      <section class="panel" aria-labelledby="suggestionTitle">
+        <h2 id="suggestionTitle">Gợi ý phản hồi</h2>
+        <p id="suggestion" aria-live="polite">Gợi ý sẽ hiện khi có yêu cầu từ khách.</p>
+        <div class="actions">
+          <button type="button" id="generate" class="secondary" disabled>Lấy gợi ý Gemini</button>
+          <button type="button" id="useSuggestion" class="secondary" disabled>Dùng gợi ý</button>
+        </div>
+      </section>
+    </div>
+    <section class="panel" aria-labelledby="replyTitle">
+      <h2 id="replyTitle">Gửi tin nhắn cho khách</h2>
+      <div id="presets">
+        {% for group in presets | groupby('category') %}
+        <div class="preset-group">
+          <h3>{{ group.grouper }}</h3>
+          <div class="actions">
+            {% for preset in group.list %}
+            <button class="secondary" type="button" data-preset="{{ preset.id }}"
+                    title="{{ preset.text }}" disabled>{{ preset.label }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <form id="replyForm">
+        <label for="draft">Tin nhắn tự nhập</label>
+        <textarea id="draft" rows="3" maxlength="500" required></textarea>
+        <button type="submit" disabled>Gửi cho khách</button>
+      </form>
+      <p id="notice" class="notice" role="status"></p>
+      <h3>Tin đã gửi gần nhất</h3>
+      <p id="lastReply">Chưa gửi tin nhắn.</p>
+    </section>
+  </main>
+  <script type="application/json" id="vocabulary">{{ vocabulary | tojson }}</script>
+  <script type="module" src="{{ url_for('static', filename='js/views/staffView.js') }}"></script>
+</body>
+</html>

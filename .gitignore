@@ -1,0 +1,44 @@
+# Python and local tools
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.vscode/
+.idea/
+/settings.json
+Thumbs.db
+.DS_Store
+
+# Credentials and local configuration
+apikey
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Recordings and derived datasets stay on the workstation
+/data/
+/new_data/
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.npy
+*.npz
+
+# Reproducible runtime bundle. Other checkpoints and run outputs are local.
+/SignBridge_VSL_*/
+/models/*
+!/models/release/
+/models/release/*
+!/models/release/vsl_model.keras
+!/models/release/actions.npy
+!/models/release/vocabulary.json
+/assets/hand_landmarker.task
+*.log
+*.zip

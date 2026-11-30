@@ -1,0 +1,105 @@
+{
+  "AN_TAI_CHO": {
+    "text": "Ăn tại chỗ",
+    "slot": "service",
+    "suggestion": "Dạ, mời anh/chị dùng tại chỗ ạ."
+  },
+  "MANG_VE": {
+    "text": "Mang về",
+    "slot": "service",
+    "suggestion": "Dạ, em sẽ chuẩn bị để anh/chị mang về ạ."
+  },
+  "DO_AN_LANH": {
+    "text": "Đồ ăn lạnh",
+    "slot": "item"
+  },
+  "DO_AN_NONG": {
+    "text": "Đồ ăn nóng",
+    "slot": "item"
+  },
+  "DO_UONG_LANH": {
+    "text": "Đồ uống lạnh",
+    "slot": "item"
+  },
+  "DO_UONG_NONG": {
+    "text": "Đồ uống nóng",
+    "slot": "item"
+  },
+  "IT_DA": {
+    "text": "Ít đá",
+    "slot": "ice"
+  },
+  "KHONG_DA": {
+    "text": "Không đá",
+    "slot": "ice"
+  },
+  "NHIEU_DA": {
+    "text": "Nhiều đá",
+    "slot": "ice"
+  },
+  "NONG": {
+    "text": "Nóng",
+    "slot": "temperature"
+  },
+  "NHIEU_DUONG": {
+    "text": "Nhiều đường",
+    "slot": "sweetness"
+  },
+  "IT_CAY": {
+    "text": "Ít cay",
+    "slot": "spiciness"
+  },
+  "NHIEU_CAY": {
+    "text": "Nhiều cay",
+    "slot": "spiciness"
+  },
+  "DUA": {
+    "text": "Đũa",
+    "slot": "utensil"
+  },
+  "MUONG": {
+    "text": "Muỗng",
+    "slot": "utensil"
+  },
+  "ONG_HUT": {
+    "text": "Ống hút",
+    "slot": "utensil"
+  },
+  "THEM_LY": {
+    "text": "Ly",
+    "slot": "utensil"
+  },
+  "TUI_DUNG": {
+    "text": "Túi đựng",
+    "slot": "utensil"
+  },
+  "BAO_NHIEU_TIEN": {
+    "text": "Hỏi giá",
+    "slot": "price"
+  },
+  "CHUYEN_KHOAN": {
+    "text": "Chuyển khoản",
+    "slot": "payment",
+    "suggestion": "Dạ, anh/chị có thể thanh toán bằng chuyển khoản ạ."
+  },
+  "TIEN_MAT": {
+    "text": "Tiền mặt",
+    "slot": "payment",
+    "suggestion": "Dạ, anh/chị có thể thanh toán bằng tiền mặt ạ."
+  },
+  "CAM_ON": {
+    "text": "Cảm ơn",
+    "slot": "social",
+    "suggestion": "Dạ, em cảm ơn anh/chị ạ."
+  },
+  "NHA_VE_SINH": {
+    "text": "Hỏi nhà vệ sinh",
+    "slot": "social",
+    "suggestion": "Dạ, em sẽ chỉ đường đến nhà vệ sinh cho anh/chị ạ."
+  },
+  "WIFI": {
+    "text": "Xin Wi-Fi",
+    "slot": "social",
+    "suggestion": "Dạ, em sẽ gửi thông tin Wi-Fi cho anh/chị ạ."
+  }
+}
