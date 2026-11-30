@@ -48,18 +48,3 @@ Trong lần đối chiếu ngoại tuyến trên cùng 80 clip giữ riêng, cơ
 
 Script `extract_new_data.py` đọc MP4 đặt trực tiếp trong `new_data/` và xuất landmark vào `data/dataset_vsl/`. Pipeline huấn luyện thử nghiệm `python -m src.training.train_model` ghi model và nhãn vào `models/`. Muốn chọn model để phát hành, hãy đánh giá trên tập giữ riêng, chuẩn bị từ vựng khớp nhãn rồi cập nhật cả bộ trong `models/release/`.
 
-## Đưa lên GitHub
-
-`.gitignore` giữ video, landmark, khóa API, môi trường Python, checkpoint thử nghiệm, bản ZIP và cấu hình IDE ở máy cục bộ. Git chỉ nhận bộ model phát hành trong `models/release/`. Kiểm tra danh sách tệp trước khi commit.
-
-```powershell
-git init -b main
-git add --dry-run .
-git add .
-git diff --cached --stat
-git commit -m "Initial commit for SignBridge"
-git remote add origin <URL-repository-GitHub>
-git push -u origin main
-```
-
-Các lệnh trên dành cho repository GitHub mới và trống. Với repository đã có commit, clone repository đó trước, rồi đưa các thay đổi vào nhánh làm việc của bản clone.
