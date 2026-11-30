@@ -33,7 +33,6 @@ Máy chủ mặc định lắng nghe ở `127.0.0.1:5000`. Để dùng hai thi�
 | `models/release/` | Model 27 nhãn, thứ tự nhãn và từ vựng dùng khi chạy |
 | `src/data/`, `src/training/` | Công cụ thu thập, trích landmark và huấn luyện |
 | `src/inference/`, `test_accuracy.py` | Công cụ thử nghiệm nhận diện |
-| [PRD.md](PRD.md), [SRS.md](SRS.md) | Yêu cầu sản phẩm và đặc tả hệ thống |
 
 Model mặc định nạp ba tệp đi cùng nhau là `vsl_model.keras`, `actions.npy` và `vocabulary.json`. Để thử bộ model khác, đặt `SIGNBRIDGE_MODEL_DIR` trỏ tới thư mục chứa bộ tệp đó trước khi chạy Flask.
 

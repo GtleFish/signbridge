@@ -12,6 +12,11 @@ venv/
 Thumbs.db
 .DS_Store
 
+# Local project reference documents
+/PRD.md
+/SRS.md
+/docs/
+
 # Credentials and local configuration
 apikey
 .env
