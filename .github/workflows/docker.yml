@@ -32,6 +32,21 @@ jobs:
           for route in / /customer /staff; do
             curl --fail --silent --show-error "http://127.0.0.1:5000${route}" >/dev/null
           done
+      - name: Smoke test cloud configuration
+        run: |
+          invite="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          cookies="$(mktemp)"
+          base=http://127.0.0.1:5000
+          docker run -d --name signbridge-cloud-ci -p 127.0.0.1:5000:5000 \
+            -e SIGNBRIDGE_SERVER_CAMERA=0 -e SIGNBRIDGE_PUBLIC_INVITE="$invite" signbridge:ci \
+            gunicorn --workers 1 --threads 24 --bind 0.0.0.0:5000 src.web.cloud:application
+          trap 'docker logs signbridge-cloud-ci; docker rm -f signbridge-cloud-ci; rm -f "$cookies"' EXIT
+          curl -fsS --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors "$base/healthz"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/customer")" = 403
+          curl -fsS -c "$cookies" --data-binary "$invite" "$base/join"
+          curl -fsSL -b "$cookies" "$base/customer" -o /dev/null
+          curl -fsS -b "$cookies" "$base/browser/vsl" -o /dev/null
+          curl -fsS --compressed -b "$cookies" "$base/browser/vision/wasm/vision_wasm_internal.wasm" -o /dev/null
       - name: Publish tested image to GHCR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

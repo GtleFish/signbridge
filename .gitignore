@@ -45,5 +45,6 @@ apikey
 !/models/release/actions.npy
 !/models/release/vocabulary.json
 /assets/hand_landmarker.task
+/assets/browser/
 *.log
 *.zip

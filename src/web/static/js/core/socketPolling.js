@@ -7,6 +7,7 @@ const RECONNECT_MS = 1000;
 const ACK_MS = 2000;
 
 export function createPollingSocket(role, { onConnection, onEvent }) {
+  const room = new URLSearchParams(globalThis.location.search).get("room") ?? "default";
   let active = null;
   let nextAck = 0;
 
@@ -44,7 +45,7 @@ export function createPollingSocket(role, { onConnection, onEvent }) {
         if (typeof handshake.sid !== "string" || !handshake.sid) throw new Error("Invalid session");
         session.sid = handshake.sid;
         session.pollTimeout = handshake.pingInterval + handshake.pingTimeout + 2000;
-        session.post("40" + JSON.stringify({ role }));
+        session.post("40" + JSON.stringify({ role, room }));
       } else if (packet[0] === "2") {
         session.post("3" + packet.slice(1));
       } else if (packet[0] === "1" || packet.startsWith("41") || packet.startsWith("44")) {

@@ -24,9 +24,16 @@
         <li>Xác nhận</li>
       </ol>
       <div class="camera-frame">
-        <img class="video" src="{{ url_for('video_feed') }}" width="640" height="480"
+        {% if not browser_camera %}
+        <img id="serverCamera" class="video" src="{{ url_for('video_feed') }}" width="640" height="480"
              alt="Hình camera kèm khung xương bàn tay khi phát hiện cử chỉ">
+        {% endif %}
+        <video id="localCamera" class="video" width="640" height="480" muted playsinline hidden></video>
+        <canvas id="handOverlay" class="hand-overlay" aria-hidden="true" hidden></canvas>
       </div>
+      {% if not browser_camera %}
+      <label><input type="checkbox" id="useLocalCamera"> Dùng webcam trên thiết bị này</label>
+      {% endif %}
       <p id="recognition" class="status" role="status">Đang kết nối camera…</p>
       <button type="button" id="gestureAction" disabled>Bắt đầu ký hiệu</button>
       <div id="candidate" class="gesture-candidate" hidden>

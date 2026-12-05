@@ -16,16 +16,30 @@ Nếu đã có mã nguồn, chạy trực tiếp các lệnh sau từ thư mục
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -c "from src.data.video_to_dataset import ensure_model; ensure_model()"
+.\.venv\Scripts\python.exe -m src.web.browser_assets
 .\.venv\Scripts\python.exe -m src.web.app
 ```
 
-Lần thiết lập đầu tiên cần Internet để cài thư viện và tải `assets/hand_landmarker.task`. Bộ nhận diện và hai màn hình có thể chạy offline sau khi thiết lập. Mở [trang chọn màn hình](http://127.0.0.1:5000/) hoặc mở trực tiếp [màn hình khách](http://127.0.0.1:5000/customer) và [màn hình nhân viên](http://127.0.0.1:5000/staff).
+Lần thiết lập đầu tiên cần Internet để cài thư viện và tải MediaPipe cho Python và trình duyệt. Bộ nhận diện và hai màn hình có thể chạy trên mạng nội bộ sau khi thiết lập. Mở [trang chọn màn hình](http://127.0.0.1:5000/) hoặc mở trực tiếp [màn hình khách](http://127.0.0.1:5000/customer) và [màn hình nhân viên](http://127.0.0.1:5000/staff).
 
 - **Khách hàng** bấm **Bắt đầu ký hiệu**, thực hiện trọn cụm động tác rồi bấm **Xong ký hiệu**. Hệ thống đề xuất tối đa một nhãn cho mỗi lượt hoặc yêu cầu ra dấu lại. Khách xác nhận các ký hiệu rồi bấm **Gửi yêu cầu** khi đã đủ ý.
 - **Nhân viên** chọn câu trả lời nhanh hoặc nhập văn bản rồi bấm **Gửi cho khách**. Để thử khi chưa có webcam, mở **Công cụ giả lập và chẩn đoán** trên màn hình nhân viên và chọn một ký hiệu trong mục **Giả lập ký hiệu**. Tùy chọn đọc ký hiệu dùng giọng tiếng Việt cài trên thiết bị mở màn hình nhân viên.
 
 Máy chủ mặc định lắng nghe ở `127.0.0.1:5000`. Để dùng hai thiết bị trong LAN nội bộ, đặt `$env:SIGNBRIDGE_HOST = "0.0.0.0"` trước khi chạy, rồi mở `http://<IP-máy-chủ>:5000` trên thiết bị còn lại. Hai đường dẫn phục vụ vai trò giao diện của một quầy.
+
+### Phiên giao tiếp riêng
+
+Các phiên có yêu cầu, phản hồi và gợi ý Gemini riêng. Khi truy cập trực tiếp máy chủ qua địa chỉ nội bộ, đường dẫn `/customer` và `/staff` mở phiên mặc định.
+
+Khi mở link mời công khai, mỗi trình duyệt tự nhận một phiên riêng. Mở lại link mời trên cùng trình duyệt sẽ về phiên cũ khi phiên còn hiệu lực. Để người khác cùng vào phiên, gửi đường dẫn khách hoặc nhân viên có `?room=…` sau khi họ đã mở link mời.
+
+Ở màn hình khách, chọn **Dùng webcam trên thiết bị này** để nhận diện trong trình duyệt qua HTTPS hoặc localhost. Khi vào qua link mời công khai, màn hình khách tự dùng chế độ này. Sau khi khách cấp quyền camera, trình duyệt chạy MediaPipe và LSTM trên thiết bị, vẽ khung xương tay, rồi gửi nhãn và điểm tin cậy cho máy chủ để khách xác nhận. Khung hình và landmark được xử lý tại thiết bị.
+
+Chế độ webcam trình duyệt tự sửa ảnh gương cho cả hình xem trước và khung hình đưa vào MediaPipe.
+
+Các trình duyệt có thể nhận diện đồng thời. Chế độ webcam gắn với máy chủ hỗ trợ một lượt ký hiệu tại một thời điểm và dùng cho chức năng ghi clip demo. Dữ liệu phiên lưu trong bộ nhớ và bị xóa khi máy chủ khởi động lại. Hãy chia sẻ đường dẫn phiên với người tham gia.
+
+Nếu chạy mọi lượt nhận diện trong trình duyệt, đặt `SIGNBRIDGE_SERVER_CAMERA=0` trước khi chạy Flask để webcam của laptop cũng có thể được trình duyệt sử dụng.
 
 ### Gemini tùy chọn
 
@@ -64,6 +78,12 @@ docker compose up -d --no-build
 ```
 
 Nếu máy có webcam Linux, thêm `-f compose.yaml -f compose.camera.yaml` sau `docker compose` ở cả hai lệnh. Workflow tự phát hành image, còn máy chạy SignBridge được cập nhật khi thực hiện các lệnh trên.
+
+### Triển khai từ GitHub lên Render
+
+Kết nối repo GitHub với Render và tạo **Blueprint** từ nhánh `main`. Tệp [`render.yaml`](render.yaml) cấu hình Docker Web Service, nhận diện trong trình duyệt và tự triển khai sau khi GitHub Actions kiểm tra thành công. Blueprint chọn gói Free, có thể chờ lâu hơn khi mở lại sau khoảng thời gian không sử dụng.
+
+Render tạo khóa `SIGNBRIDGE_PUBLIC_INVITE` trong mục **Environment** của dịch vụ. Gửi cho người dùng đường dẫn `https://<tên-dịch-vụ>.onrender.com/join#<khóa-mời>`. Sau khi mở link, mỗi trình duyệt sẽ có phiên riêng. Phiên lưu trong bộ nhớ của một worker và hết hiệu lực khi dịch vụ khởi động lại.
 
 ## Cấu trúc dự án
 

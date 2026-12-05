@@ -9,10 +9,11 @@ RUN apt-get update \
 
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir gunicorn==27.0.1
 
 COPY src/ src/
 COPY models/release/ models/release/
-RUN python -c "from src.data.video_to_dataset import ensure_model; ensure_model()"
+RUN python -m src.web.browser_assets
 
 EXPOSE 5000
 CMD ["python", "-m", "src.web.app"]

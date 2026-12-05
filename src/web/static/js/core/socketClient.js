@@ -11,6 +11,7 @@ export function connectCounter(role, { onSnapshot, onRecognition, onConnection }
 
   return {
     beginGesture: (expectedLabel = null) => socket.send("begin_gesture", { expectedLabel }),
+    sendPrediction: prediction => socket.send("browser_prediction", prediction),
     finishGesture: (savingClip = false) => socket.send("finish_gesture", {}, savingClip ? 12000 : undefined),
     editRequest: (action, signId) => socket.send("edit_request", { action, signId }),
     submitRequest: signIds => socket.send("submit_request", { signIds }),

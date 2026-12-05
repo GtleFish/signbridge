@@ -1,4 +1,5 @@
 import { connectCounter } from "../core/socketClient.js";
+import { createGestureClassifier, loadBrowserRecognition } from "../core/browserRecognition.js";
 
 const vocabulary = JSON.parse(document.querySelector("#vocabulary").textContent);
 const recognition = document.querySelector("#recognition");
@@ -16,6 +17,14 @@ const confirmSign = document.querySelector("#confirmSign");
 const retrySign = document.querySelector("#retrySign");
 const submitRequest = document.querySelector("#submitRequest");
 const requestStatus = document.querySelector("#requestStatus");
+const localCamera = document.querySelector("#localCamera");
+const handOverlay = document.querySelector("#handOverlay");
+const handContext = handOverlay.getContext("2d");
+const serverCamera = document.querySelector("#serverCamera");
+const useLocalCamera = document.querySelector("#useLocalCamera");
+const correctedCamera = document.createElement("canvas");
+const correctedContext = correctedCamera.getContext("2d");
+const browserCamera = () => !serverCamera || useLocalCamera.checked;
 const signText = sign => vocabulary[sign.label]?.text ?? sign.label;
 let requestDraft = { candidate: null, signs: [] };
 let revision = -1;
@@ -24,6 +33,141 @@ let recording = false;
 let pending = false;
 let connection = 0;
 let gestureFeedback = false;
+let cameraTimer;
+let videoFrameRequest;
+let lastVideoTime;
+let browserResources;
+let classifier;
+
+async function prepareBrowserRecognition(onProgress) {
+  const controller = new AbortController();
+  let timeout;
+  const deadline = new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      const error = new DOMException("Tải bộ nhận diện quá lâu.", "TimeoutError");
+      controller.abort(error);
+      reject(error);
+    }, 60000);
+  });
+  try {
+    return await Promise.race([loadBrowserRecognition(onProgress, controller.signal), deadline]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function openLocalCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return "Webcam trình duyệt cần đường dẫn HTTPS hoặc localhost.";
+  }
+  try {
+    if (!localCamera.srcObject?.getVideoTracks().some(track => track.readyState === "live")) {
+      localCamera.srcObject = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+        audio: false,
+      });
+    }
+    localCamera.hidden = false;
+    if (serverCamera) serverCamera.hidden = true;
+    await localCamera.play();
+    return null;
+  } catch (error) {
+    releaseCamera();
+    const details = {
+      NotAllowedError: "Hãy cấp quyền camera cho trang này trong trình duyệt và thử lại.",
+      NotFoundError: "Thiết bị chưa có webcam khả dụng. Hãy kết nối hoặc bật webcam.",
+      NotReadableError: "Webcam có thể đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng hoặc tab đang mở camera rồi thử lại.",
+      AbortError: "Webcam bị gián đoạn khi khởi động. Hãy thử lại.",
+    };
+    return details[error.name] ?? "Không mở được webcam trên thiết bị này.";
+  }
+}
+
+function drawHands(hands, connections) {
+  const { width, height } = handOverlay;
+  handContext.clearRect(0, 0, width, height);
+  handContext.strokeStyle = "#48f2cf";
+  handContext.fillStyle = "#fff";
+  handContext.lineWidth = 2;
+  for (const hand of hands) {
+    handContext.beginPath();
+    for (const { start, end } of connections) {
+      handContext.moveTo(hand[start].x * width, hand[start].y * height);
+      handContext.lineTo(hand[end].x * width, hand[end].y * height);
+    }
+    handContext.stroke();
+    for (const { x, y } of hand) {
+      handContext.beginPath();
+      handContext.arc(x * width, y * height, 2.5, 0, Math.PI * 2);
+      handContext.fill();
+    }
+  }
+}
+
+function startCameraFrames({ model, landmarker, connections }) {
+  classifier = createGestureClassifier(model);
+  handOverlay.width = localCamera.videoWidth;
+  handOverlay.height = localCamera.videoHeight;
+  handOverlay.hidden = false;
+  lastVideoTime = -Infinity;
+  correctedCamera.width = localCamera.videoWidth;
+  correctedCamera.height = localCamera.videoHeight;
+  correctedContext.setTransform(-1, 0, 0, 1, correctedCamera.width, 0);
+
+  function capture(mediaTime) {
+    const ms = Math.round(mediaTime * 1000);
+    if (ms <= lastVideoTime || ms - lastVideoTime < 25) return;
+    lastVideoTime = ms;
+    try {
+      correctedContext.drawImage(localCamera, 0, 0);
+      const hands = landmarker.detectForVideo(correctedCamera, performance.now()).landmarks;
+      classifier.track(hands, mediaTime);
+      drawHands(hands, connections);
+      showStatus(recognition, hands.length ? "Đang nhận diện trên thiết bị này…" : "Hãy đưa tay vào khung hình.",
+        hands.length ? "working" : "warning");
+    } catch (error) {
+      console.error("Browser recognition failed", error);
+      releaseCamera();
+      recording = false;
+      updateGestureAction();
+      showStatus(recognition, "Nhận diện trên trình duyệt bị gián đoạn. Hãy thử lại.", "warning");
+    }
+  }
+
+  if (localCamera.requestVideoFrameCallback) {
+    const onFrame = (_now, metadata) => {
+      capture(metadata.mediaTime);
+      if (classifier) videoFrameRequest = localCamera.requestVideoFrameCallback(onFrame);
+    };
+    videoFrameRequest = localCamera.requestVideoFrameCallback(onFrame);
+  } else {
+    cameraTimer = setInterval(() => {
+      if (localCamera.readyState >= 2) capture(localCamera.currentTime);
+    }, 25);
+  }
+}
+
+function stopCameraFrames() {
+  clearInterval(cameraTimer);
+  cameraTimer = undefined;
+  if (videoFrameRequest !== undefined) localCamera.cancelVideoFrameCallback(videoFrameRequest);
+  videoFrameRequest = undefined;
+  handOverlay.hidden = true;
+}
+
+function releaseCamera() {
+  stopCameraFrames();
+  classifier = null;
+  localCamera.srcObject?.getTracks().forEach(track => track.stop());
+  localCamera.srcObject = null;
+  localCamera.hidden = true;
+  if (serverCamera) serverCamera.hidden = false;
+}
+
+useLocalCamera?.addEventListener("change", () => {
+  if (!browserCamera()) releaseCamera();
+});
+globalThis.addEventListener("pagehide", releaseCamera);
 
 function showStatus(element, message, state) {
   if (element.textContent !== message) element.textContent = message;
@@ -32,6 +176,7 @@ function showStatus(element, message, state) {
 
 function updateGestureAction() {
   const locked = !online || pending;
+  if (useLocalCamera) useLocalCamera.disabled = locked || recording;
   gestureAction.hidden = Boolean(requestDraft.candidate);
   gestureAction.disabled = locked;
   candidate.hidden = !requestDraft.candidate;
@@ -39,7 +184,7 @@ function updateGestureAction() {
   if (requestDraft.candidate) candidateText.textContent = signText(requestDraft.candidate);
   submitRequest.disabled = locked || recording || Boolean(requestDraft.candidate) || !requestDraft.signs.length;
   for (const button of labels.querySelectorAll("button")) button.disabled = locked || recording;
-  if (demoLabel) demoLabel.disabled = !online || recording || pending;
+  if (demoLabel) demoLabel.disabled = !online || recording || pending || browserCamera();
   gestureAction.textContent = recording ? "Xong ký hiệu" : "Bắt đầu ký hiệu";
   const currentStep = requestDraft.candidate ? 2 : recording ? 1 : 0;
   steps.forEach((step, index) => {
@@ -113,6 +258,7 @@ function editDraft(action, sign) {
 const counter = connectCounter("customer", {
   onSnapshot: render,
   onRecognition: state => {
+    if (browserCamera()) return;
     if (recording || !gestureFeedback) {
       const ready = state.status === "Bấm Bắt đầu để ra dấu.";
       showStatus(recognition, ready ? "Sẵn sàng. Bấm Bắt đầu ký hiệu." : state.status,
@@ -122,6 +268,7 @@ const counter = connectCounter("customer", {
   onConnection: connected => {
     connection++;
     online = connected;
+    if (!connected) releaseCamera();
     recording = false;
     pending = false;
     gestureFeedback = false;
@@ -130,17 +277,51 @@ const counter = connectCounter("customer", {
     revision = -1;
     if (!online && demoStatus) demoStatus.textContent = "Mất kết nối. Lượt đang quay đã bị hủy.";
     showStatus(connectionStatus, online ? "Đã kết nối" : "Mất kết nối", online ? "ready" : "offline");
-    showStatus(recognition, online ? "Đang kết nối camera…" : "Mất kết nối với quầy. Đang kết nối lại…",
-      online ? "connecting" : "offline");
+    showStatus(recognition, online ? "Sẵn sàng. Bấm Bắt đầu ký hiệu." : "Mất kết nối với quầy. Đang kết nối lại…",
+      online ? "ready" : "offline");
   },
 });
 
 gestureAction.addEventListener("click", async () => {
   if (requestDraft.candidate) return;
   const finishing = recording;
+  const useBrowser = browserCamera();
+  const currentConnection = connection;
   const expectedLabel = demoLabel?.value || null;
   requestStatus.textContent = "";
-  await requestAction(() => finishing ? counter.finishGesture(Boolean(demoStatus)) : counter.beginGesture(expectedLabel), result => {
+  await requestAction(async () => {
+    if (finishing && useBrowser) {
+      stopCameraFrames();
+      const prediction = classifier?.decide();
+      classifier = null;
+      if (!prediction) return { ok: true, accepted: false };
+      return counter.sendPrediction(prediction);
+    }
+    if (finishing) return counter.finishGesture(Boolean(demoStatus));
+    if (useBrowser) {
+      showStatus(recognition, "Đang chuẩn bị nhận diện trên thiết bị này…", "connecting");
+      const error = await openLocalCamera();
+      if (error) return { ok: false, status: error };
+      try {
+        browserResources ??= prepareBrowserRecognition(message => {
+          if (connection === currentConnection) showStatus(recognition, message, "connecting");
+        });
+        const resources = await browserResources;
+        if (!online || connection !== currentConnection) return null;
+        startCameraFrames(resources);
+        return { ok: true, status: "Đang nhận diện trên thiết bị này…" };
+      } catch (error) {
+        console.error("Could not load browser recognition", error);
+        browserResources = null;
+        releaseCamera();
+        const status = error.name === "TimeoutError"
+          ? "Tải bộ nhận diện quá lâu. Hãy thử lại hoặc mở link mời bằng Chrome hoặc Safari."
+          : "Không khởi động được bộ nhận diện. Nếu đang mở trong Messenger, hãy mở link mời bằng Chrome hoặc Safari.";
+        return { ok: false, status };
+      }
+    }
+    return counter.beginGesture(expectedLabel);
+  }, result => {
     if (result) recording = !finishing && result.ok === true;
     if (result?.draft) renderDraft(result.draft);
     const message = finishing && result?.ok && !requestDraft.candidate
@@ -148,7 +329,7 @@ gestureAction.addEventListener("click", async () => {
       : result?.status || "Chưa thực hiện được. Vui lòng thử lại.";
     gestureFeedback = true;
     showStatus(recognition, message, requestDraft.candidate ? "ready" : recording ? "working" : "warning");
-    if (demoStatus && result?.ok) {
+    if (!useBrowser && demoStatus && result?.ok) {
       if (!finishing) {
         demoStatus.textContent = "Đang ghi clip. Bấm Xong ký hiệu để lưu.";
       } else if (result.demo_clip) {

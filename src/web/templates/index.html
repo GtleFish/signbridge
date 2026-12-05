@@ -10,9 +10,12 @@
   <main class="launch">
     <h1>SignBridge</h1>
     <p>Mở hai màn hình để khách và nhân viên giao tiếp tại quầy.</p>
+    {% if room %}
+    <p>Gửi đường dẫn màn hình tương ứng cho từng người để cùng tham gia phiên này.</p>
+    {% endif %}
     <nav class="actions" aria-label="Màn hình tại quầy">
-      <a class="button" href="{{ url_for('customer') }}" target="_blank" rel="noopener">Mở màn hình khách</a>
-      <a class="button secondary" href="{{ url_for('staff') }}" target="_blank" rel="noopener">Mở màn hình nhân viên</a>
+      <a class="button" href="{{ url_for('customer', room=room) }}" target="_blank" rel="noopener">Mở màn hình khách</a>
+      <a class="button secondary" href="{{ url_for('staff', room=room) }}" target="_blank" rel="noopener">Mở màn hình nhân viên</a>
     </nav>
   </main>
 </body>
