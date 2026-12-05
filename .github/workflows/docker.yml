@@ -28,7 +28,7 @@ jobs:
         run: |
           docker run -d --name signbridge-ci -p 127.0.0.1:5000:5000 signbridge:ci
           trap 'docker logs signbridge-ci; docker rm -f signbridge-ci' EXIT
-          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:5000/api/performance
+          curl --fail --silent --show-error --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:5000/api/performance
           for route in / /customer /staff; do
             curl --fail --silent --show-error "http://127.0.0.1:5000${route}" >/dev/null
           done
