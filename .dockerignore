@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!requirements.txt
+!src/
+!src/**
+**/__pycache__/
+**/*.pyc
+!models/
+models/*
+!models/release/
+models/release/*
+!models/release/actions.npy
+!models/release/vocabulary.json
+!models/release/vsl_model.keras

@@ -1,0 +1,12 @@
+services:
+  signbridge:
+    image: ${SIGNBRIDGE_IMAGE:-signbridge:local}
+    build: .
+    ports:
+      - "${SIGNBRIDGE_BIND:-127.0.0.1}:5000:5000"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SIGNBRIDGE_DEMO_RECORDING: ${SIGNBRIDGE_DEMO_RECORDING:-0}
+      SIGNBRIDGE_UNMIRROR_CAMERA: ${SIGNBRIDGE_UNMIRROR_CAMERA:-1}
+    volumes:
+      - ./data/demo_recordings:/app/data/demo_recordings

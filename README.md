@@ -38,6 +38,33 @@ $env:GEMINI_API_KEY = "<khóa API của bạn>"
 
 Khi có Internet, nhân viên có thể bấm **Gợi ý trả lời với Gemini**, đưa bản nháp vào ô soạn rồi chỉnh sửa trước khi gửi.
 
+## Docker và CI/CD
+
+Chạy từ thư mục gốc trên máy có Docker và Docker Compose. Image CI chạy trên Linux x86-64, kèm model phát hành và MediaPipe Hand Landmarker.
+
+```sh
+docker compose up --build -d
+```
+
+Mở [SignBridge](http://127.0.0.1:5000/) rồi dùng **Giả lập ký hiệu** trên màn hình nhân viên. Trên máy Linux có webcam tại `/dev/video0`, dùng cấu hình bổ sung để cấp webcam cho container.
+
+```sh
+docker compose -f compose.yaml -f compose.camera.yaml up --build -d
+```
+
+Để dùng hai thiết bị trong cùng LAN, đặt `SIGNBRIDGE_BIND=0.0.0.0` trong tệp `.env` ở thư mục gốc rồi chạy lại Compose. Có thể đặt `GEMINI_API_KEY` và `SIGNBRIDGE_DEMO_RECORDING` trong cùng tệp. Video demo được lưu tại `data/demo_recordings/` trên máy chủ.
+
+[GitHub Actions](.github/workflows/docker.yml) build và chạy thử container trên pull request và khi cập nhật `main`. Sau khi kiểm tra thành công trên `main`, workflow phát hành image lên `ghcr.io/gtlefish/signbridge` với hai tag `latest` và `sha-<commit>`.
+
+Để cập nhật máy chạy SignBridge, đặt `SIGNBRIDGE_IMAGE=ghcr.io/gtlefish/signbridge:latest` trong `.env` rồi chạy các lệnh dưới đây. Nếu package ở chế độ riêng tư, đăng nhập GHCR trước khi pull.
+
+```sh
+docker compose pull
+docker compose up -d --no-build
+```
+
+Nếu máy có webcam Linux, thêm `-f compose.yaml -f compose.camera.yaml` sau `docker compose` ở cả hai lệnh. Workflow tự phát hành image, còn máy chạy SignBridge được cập nhật khi thực hiện các lệnh trên.
+
 ## Cấu trúc dự án
 
 - [`src/web/`](src/web/) chứa ứng dụng Flask, Socket.IO, luồng webcam và hai giao diện.
