@@ -18,8 +18,8 @@ from tensorflow.keras.models import load_model
 
 BASE_DIR        = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HAND_MODEL_PATH = os.path.join(BASE_DIR, "assets", "hand_landmarker.task")
-VSL_MODEL_PATH  = os.path.join(BASE_DIR, "models", "vsl_model.keras")
-ACTIONS_PATH    = os.path.join(BASE_DIR, "models", "actions.npy")
+VSL_MODEL_PATH  = os.path.join(BASE_DIR, "models", "release", "vsl_model.keras")
+ACTIONS_PATH    = os.path.join(BASE_DIR, "models", "release", "actions.npy")
 
 # ── Tiền xử lý ────────────────────────────────────────────────────────────────
 def wrist_relative(flat):
@@ -38,7 +38,7 @@ def pos_vel(buf):
     return np.concatenate([pos, vel], axis=1)
 
 # ── Kiểm tra file ─────────────────────────────────────────────────────────────
-video_path = sys.argv[1] if len(sys.argv) > 1 else r"E:\TranKhanhDuy\doan\cam_on.mp4"
+video_path = sys.argv[1] if len(sys.argv) > 1 else r"E:\TranKhanhDuy\doan\bao_nhieu_tien.mp4"
 for p, n in [(HAND_MODEL_PATH,"hand_landmarker.task"),
              (VSL_MODEL_PATH,"vsl_model.keras"),
              (ACTIONS_PATH,"actions.npy"),
@@ -86,7 +86,7 @@ cap         = cv2.VideoCapture(video_path)
 video_fps   = cap.get(cv2.CAP_PROP_FPS) or 30
 frame_index = 0
 raw_buffer  = []
-WINDOW      = 30
+WINDOW      = model.input_shape[1]
 
 hand_detected = 0
 total_frames  = 0

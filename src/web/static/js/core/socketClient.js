@@ -10,8 +10,11 @@ export function connectCounter(role, { onSnapshot, onRecognition, onConnection }
   });
 
   return {
-    beginGesture: () => socket.send("begin_gesture", {}),
-    finishGesture: () => socket.send("finish_gesture", {}),
+    beginGesture: (expectedLabel = null) => socket.send("begin_gesture", { expectedLabel }),
+    finishGesture: (savingClip = false) => socket.send("finish_gesture", {}, savingClip ? 12000 : undefined),
+    editRequest: (action, signId) => socket.send("edit_request", { action, signId }),
+    submitRequest: signIds => socket.send("submit_request", { signIds }),
+    suggestReply: turnId => socket.send("suggest_reply", { turnId }),
     sendReply: async data => (await socket.send("staff_reply", data))?.ok === true,
     mockSign: async label => (await socket.send("mock_sign", { label }))?.ok === true,
   };

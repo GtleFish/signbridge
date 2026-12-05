@@ -71,7 +71,7 @@ options = mp_vision.HandLandmarkerOptions(
 landmarker = mp_vision.HandLandmarker.create_from_options(options)
 
 # ── Sliding window + voting ────────────────────────────────────────────────────
-WINDOW    = 30
+WINDOW    = model.input_shape[1]
 THRESHOLD = 0.70
 VOTE_SIZE = 3
 

@@ -122,6 +122,5 @@ if __name__ == "__main__":
     DATASET_DIR = os.path.join(BASE_DIR, "data", "dataset_vsl")
 
     # Dùng raw string (r"...") để tránh lỗi escape sequence trong đường dẫn Windows
-    extract_landmarks_from_video(r"E:\TranKhanhDuy\doan\cam_on.mp4", DATASET_DIR, label_name="CAM_ON")
     extract_landmarks_from_video(r"E:\TranKhanhDuy\doan\bao_nhieu_tien.mp4", DATASET_DIR, label_name="BAO_NHIEU_TIEN")
     extract_landmarks_from_video(r"E:\TranKhanhDuy\doan\background.mp4", DATASET_DIR, label_name="BACKGROUND")

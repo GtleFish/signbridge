@@ -4,7 +4,7 @@ import os
 from concurrent.futures import TimeoutError
 from pathlib import Path
 from time import monotonic
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from flask import Flask, Response, jsonify, render_template, request
 from flask_socketio import SocketIO, emit, join_room, rooms
@@ -25,10 +25,25 @@ VOCABULARY_PATH = MODEL_DIR / "vocabulary.json"
 if MODEL_DIR == PROJECT / "models" and not VOCABULARY_PATH.exists():
     VOCABULARY_PATH = ROOT / "config" / "vocabulary.json"
 VOCABULARY = json.loads(VOCABULARY_PATH.read_text(encoding="utf-8"))
+DEMO_RECORDING = os.environ.get("SIGNBRIDGE_DEMO_RECORDING") == "1"
 PRESETS = json.loads((ROOT / "config" / "presets.json").read_text(encoding="utf-8"))
 app = Flask(__name__)
 socketio = SocketIO(app, async_mode="threading")
-conversation = Conversation(lambda snapshot: socketio.emit("conversation", snapshot), VOCABULARY, PRESETS)
+def customer_snapshot(snapshot):
+    turn = snapshot["turn"]
+    if turn is None:
+        return snapshot
+    return {**snapshot, "turn": {
+        key: value for key, value in turn.items() if key not in ("enhancement", "enhancement_status")
+    }}
+
+
+def publish_conversation(snapshot):
+    socketio.emit("conversation", snapshot, to="staff")
+    socketio.emit("conversation", customer_snapshot(snapshot), to="customer")
+
+
+conversation = Conversation(publish_conversation, VOCABULARY, PRESETS)
 
 
 def on_state(status, confidence, hand_detected):
@@ -39,9 +54,11 @@ def on_state(status, confidence, hand_detected):
 
 engine = VSLEngine(
     on_state=on_state,
-    on_sign=lambda label, confidence: conversation.sign(label, confidence, "camera"),
     supported_labels=VOCABULARY,
     model_dir=MODEL_DIR,
+    unmirror_camera=os.environ.get(
+        "SIGNBRIDGE_UNMIRROR_CAMERA", "1" if MODEL_DIR == PROJECT / "models/release" else "0"
+    ) == "1",
 )
 
 
@@ -52,7 +69,7 @@ def index():
 
 @app.get("/customer")
 def customer():
-    return render_template("customer.html", vocabulary=VOCABULARY)
+    return render_template("customer.html", vocabulary=VOCABULARY, demo_recording=DEMO_RECORDING)
 
 
 @app.get("/staff")
@@ -86,39 +103,36 @@ def api_key():
     if key:
         return key
     try:
-        return (ROOT.parent.parent / "apikey").read_text(encoding="utf-8").strip()
+        return (ROOT.parent.parent / "apikey").read_text(encoding="utf-8-sig").strip()
     except OSError:
         return ""
 
 
-@app.post("/api/gemini")
-def enhance_turn():
+def enhance_turn(key, turn_id, labels):
     deadline = monotonic() + gemini_service.TIMEOUT
-    body = request.get_json(silent=True)
-    if not isinstance(body, dict):
-        return jsonify(error="invalid_request"), 400
-    turn_id, revision = body.get("turnId"), body.get("revision")
-    if not isinstance(turn_id, str) or type(revision) is not int:
-        return jsonify(error="invalid_request"), 400
-    labels = conversation.committed_labels(turn_id, revision)
-    if not labels:
-        return jsonify(error="stale_turn"), 409
-    key = api_key()
-    if not key:
-        return jsonify(error="gemini_unavailable"), 503
-
     slots = [{"slot": VOCABULARY[label]["slot"], "text": VOCABULARY[label]["text"]} for label in labels]
+    failure = "unavailable"
+    output = None
     try:
         output = gemini_service.enhance(key, {"turnId": turn_id, "signs": slots}, deadline)
     except TimeoutError:
-        return jsonify(error="timeout"), 504
-    except (URLError, OSError, KeyError, TypeError, IndexError, ValueError):
-        return jsonify(error="gemini_unavailable"), 502
-    if monotonic() >= deadline:
-        return jsonify(error="timeout"), 504
-    if not conversation.committed_labels(turn_id, revision):
-        return jsonify(error="stale_turn"), 409
-    return jsonify(turnId=turn_id, revision=revision, **output)
+        failure = "timeout"
+        app.logger.warning("Gemini request exceeded the %.1fs deadline", gemini_service.TIMEOUT)
+    except HTTPError as exc:
+        failure = f"http_{exc.code}"
+        app.logger.warning("Gemini returned HTTP %s", exc.code)
+    except URLError as exc:
+        failure = "timeout" if isinstance(exc.reason, TimeoutError) else "connection_error"
+        app.logger.warning("Gemini connection failed (%s)", type(exc.reason).__name__)
+    except OSError as exc:
+        failure = "connection_error"
+        app.logger.warning("Gemini connection failed (%s)", type(exc).__name__)
+    except (KeyError, TypeError, ValueError, IndexError) as exc:
+        failure = "invalid_response"
+        app.logger.warning("Gemini response could not be read (%s)", type(exc).__name__)
+    if output is not None and monotonic() >= deadline:
+        output, failure = None, "timeout"
+    conversation.complete_enhancement(turn_id, output, failure=failure)
 
 
 @socketio.on("connect")
@@ -127,7 +141,8 @@ def on_connect(auth):
     if role not in ("customer", "staff"):
         return False
     join_room(role)
-    emit("conversation", conversation.snapshot())
+    snapshot = conversation.snapshot()
+    emit("conversation", customer_snapshot(snapshot) if role == "customer" else snapshot)
     emit("recognition", engine.get_state())
 
 
@@ -143,22 +158,69 @@ def on_staff_reply(data):
 
 
 @socketio.on("begin_gesture")
-def on_begin_gesture(_data=None):
+def on_begin_gesture(data=None):
     if "customer" not in rooms():
         return {"ok": False}
-    return engine.begin_gesture(request.sid)
+    if conversation.customer_draft(request.sid, "read")["draft"]["candidate"]:
+        return {"ok": False, "status": "Hãy xác nhận hoặc thực hiện lại ký hiệu trước."}
+    expected = data.get("expectedLabel") if isinstance(data, dict) else None
+    if expected is not None and (not DEMO_RECORDING or not isinstance(expected, str) or expected not in VOCABULARY):
+        return {"ok": False, "status": "Nhãn ghi clip demo không hợp lệ."}
+    return engine.begin_gesture(request.sid, record=DEMO_RECORDING, expected_label=expected)
 
 
 @socketio.on("finish_gesture")
 def on_finish_gesture(_data=None):
     if "customer" not in rooms():
         return {"ok": False}
-    return engine.finish_gesture(request.sid)
+    result = engine.finish_gesture(request.sid)
+    if result.get("ok"):
+        draft = conversation.customer_draft(request.sid, "read", proposal=result.pop("prediction", None))
+        result["draft"] = draft["draft"]
+    return result
+
+
+@socketio.on("edit_request")
+def edit_request(data):
+    if "customer" not in rooms() or not isinstance(data, dict):
+        return {"ok": False}
+    action, sign_id = data.get("action"), data.get("signId")
+    if action not in ("confirm", "retry", "remove") or not isinstance(sign_id, str):
+        return {"ok": False}
+    return conversation.customer_draft(request.sid, action, sign_id)
+
+
+@socketio.on("submit_request")
+def submit_request(data):
+    if "customer" not in rooms() or not isinstance(data, dict):
+        return {"ok": False}
+    sign_ids = data.get("signIds")
+    if not isinstance(sign_ids, list) or not all(isinstance(sign_id, str) for sign_id in sign_ids):
+        return {"ok": False}
+    return {"ok": conversation.submit_customer(request.sid, sign_ids) is not None}
+
+
+@socketio.on("suggest_reply")
+def suggest_reply(data):
+    if "staff" not in rooms() or not isinstance(data, dict) or not isinstance(data.get("turnId"), str):
+        return {"ok": False}
+    turn_id = data["turnId"]
+    key = api_key()
+    labels = conversation.begin_enhancement(turn_id, bool(key))
+    if labels is None:
+        return {"ok": False}
+    if labels:
+        try:
+            socketio.start_background_task(enhance_turn, key, turn_id, labels)
+        except RuntimeError:
+            conversation.complete_enhancement(turn_id, None)
+    return {"ok": True}
 
 
 @socketio.on("disconnect")
 def on_disconnect(_reason=None):
     engine.cancel_gesture(request.sid)
+    conversation.customer_draft(request.sid, "clear")
 
 
 @socketio.on("mock_sign")

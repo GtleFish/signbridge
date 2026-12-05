@@ -30,8 +30,8 @@ from tensorflow.keras.models import load_model
 BASE_DIR        = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HAND_MODEL_PATH = os.path.join(BASE_DIR, "assets", "hand_landmarker.task")
 HAND_MODEL_URL  = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
-VSL_MODEL_PATH  = os.path.join(BASE_DIR, "models", "vsl_model.keras")
-ACTIONS_PATH    = os.path.join(BASE_DIR, "models", "actions.npy")
+VSL_MODEL_PATH  = os.path.join(BASE_DIR, "models", "release", "vsl_model.keras")
+ACTIONS_PATH    = os.path.join(BASE_DIR, "models", "release", "actions.npy")
 
 
 def download_hand_model():
@@ -193,7 +193,7 @@ def main():
     processor = SignBridgeStreamProcessor(
         vsl_model=vsl_model,
         actions=actions,
-        window_size=30,
+        window_size=vsl_model.input_shape[1],
         voting_size=3,          # giảm từ 7 → 3: chỉ cần 3 dự đoán liên tiếp
         threshold=0.70,         # chỉ nhận diện khi confidence ≥ 70%
     )

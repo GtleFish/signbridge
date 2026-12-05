@@ -14,6 +14,8 @@ class Conversation:
         self._revision = 0
         self._turn = None
         self._reply = None
+        self._drafts = {}
+        self._submissions = {}
 
     def snapshot(self):
         with self._lock:
@@ -39,6 +41,79 @@ class Conversation:
             self._changed()
             self._timer.start()
         return True
+
+    def customer_draft(self, owner, action, sign_id=None, *, proposal=None):
+        with self._lock:
+            draft = self._drafts.get(owner)
+            if proposal is not None:
+                label, confidence = proposal["label"], proposal["confidence"]
+                if label in self._vocabulary and 0.80 <= confidence <= 1:
+                    draft = self._drafts.setdefault(owner, {"candidate": None, "signs": []})
+                    draft["candidate"] = {"id": uuid4().hex, "label": label, "confidence": confidence}
+            elif action == "clear":
+                self._drafts.pop(owner, None)
+                self._submissions.pop(owner, None)
+                return {"ok": True}
+            elif action in ("confirm", "retry"):
+                candidate = draft and draft["candidate"]
+                already_confirmed = action == "confirm" and draft and any(
+                    sign["id"] == sign_id for sign in draft["signs"])
+                if not already_confirmed and (not candidate or candidate["id"] != sign_id):
+                    return {"ok": False}
+                if not already_confirmed:
+                    if action == "confirm":
+                        draft["signs"].append(candidate)
+                    draft["candidate"] = None
+            elif action == "remove":
+                if not draft:
+                    return {"ok": False}
+                draft["signs"] = [sign for sign in draft["signs"] if sign["id"] != sign_id]
+            return {"ok": True, "draft": {
+                "candidate": draft["candidate"] if draft else None,
+                "signs": list(draft["signs"]) if draft else [],
+            }}
+
+    def submit_customer(self, owner, sign_ids):
+        with self._lock:
+            if self._submissions.get(owner) == sign_ids:
+                return ()
+            draft = self._drafts.get(owner)
+            if not draft or draft["candidate"] or not draft["signs"]:
+                return None
+            if sign_ids != [sign["id"] for sign in draft["signs"]]:
+                return None
+            if self._timer:
+                self._timer.cancel()
+                self._timer = None
+            turn = {
+                "id": uuid4().hex, "signs": draft["signs"], "committed": True,
+                "source": "camera",
+            }
+            self._turn = turn
+            del self._drafts[owner]
+            self._submissions[owner] = sign_ids
+            self._changed()
+            return True
+
+    def begin_enhancement(self, turn_id, has_key):
+        with self._lock:
+            turn = self._turn
+            if not turn or not turn["committed"] or turn["id"] != turn_id:
+                return None
+            if turn.get("enhancement_status") in ("pending", "ready"):
+                return ()
+            turn["enhancement_status"] = "pending" if has_key else "unconfigured"
+            self._changed()
+            return [sign["label"] for sign in turn["signs"]] if has_key else ()
+
+    def complete_enhancement(self, turn_id, result, *, failure="unavailable"):
+        with self._lock:
+            if not self._turn or self._turn["id"] != turn_id:
+                return
+            self._turn["enhancement_status"] = "ready" if result else failure
+            if result:
+                self._turn["enhancement"] = result
+            self._changed()
 
     def _commit(self, turn_id, sign_id):
         with self._lock:

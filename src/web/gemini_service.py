@@ -5,10 +5,10 @@ from threading import BoundedSemaphore
 from time import monotonic
 from urllib.request import Request, urlopen
 
-MODEL = "gemini-3.8-flash"
-TIMEOUT = 2.5
+MODEL = "gemini-3.5-flash-lite"
+TIMEOUT = 12.0
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-FIELDS = ("refined_customer_text", "staff_reply_suggestion")
+FIELDS = ("staff_reply_suggestion",)
 _workers = ThreadPoolExecutor(max_workers=2, thread_name_prefix="gemini")
 _capacity = BoundedSemaphore(2)
 
@@ -16,11 +16,13 @@ _capacity = BoundedSemaphore(2)
 def _generate(api_key, slot_texts, deadline):
     payload = {
         "systemInstruction": {"parts": [{"text": (
-            "Bạn hỗ trợ giao tiếp tại quầy F&B. Viết tiếng Việt có dấu chuẩn. "
-            "refined_customer_text diễn đạt đúng ý khách. staff_reply_suggestion là lời nhân viên có thể gửi. "
-            "Mỗi trường tối đa hai câu ngắn. Giữ mọi ý độc lập. Cùng nhóm tùy chỉnh, "
-            "ưu tiên giá trị cuối. Hỏi giá và phương thức thanh toán là hai ý riêng. "
-            "Không tự bịa giá, mật khẩu, vị trí, thời gian chờ hoặc tình trạng món."
+            "Bạn đang soạn lời đáp để nhân viên quầy đồ ăn và thức uống gửi trực tiếp cho khách. "
+            "Viết tiếng Việt tự nhiên, thân thiện và gọn như đang nói chuyện tại quầy. "
+            "Chọn cách nói phù hợp với nội dung từng lượt, không cần mở đầu bằng lời chào hay câu xác nhận cố định. "
+            "Giữ các chi tiết giúp khách biết nhân viên đã hiểu đúng, tránh lặp nguyên danh sách ký hiệu. "
+            "Nếu khách hỏi giá hoặc cần thông tin chưa có, nói rõ nhân viên sẽ kiểm tra hoặc hỏi lại ngắn gọn. "
+            "Không tự đặt giá, mật khẩu, vị trí, thời gian chờ, số lượng, tình trạng món hay xác nhận đã thanh toán. "
+            "Chỉ trả về lời đáp gửi cho khách, tối đa hai câu ngắn. Không giải thích hay đề cập đến AI."
         )}]},
         "contents": [{"parts": [{"text": json.dumps(slot_texts, ensure_ascii=False)}]}],
         "generationConfig": {

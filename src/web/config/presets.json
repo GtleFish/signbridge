@@ -40,11 +40,5 @@
     "label": "Tiền mặt",
     "text": "Dạ, anh/chị có thể thanh toán tiền mặt tại quầy ạ.",
     "category": "Thanh toán"
-  },
-  {
-    "id": "thanks",
-    "label": "Cảm ơn",
-    "text": "Cảm ơn anh/chị đã ghé quán ạ!",
-    "category": "Chào hỏi"
   }
 ]

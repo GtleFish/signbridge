@@ -35,18 +35,22 @@ export function describeSlots(slots, vocabulary) {
   add("Thanh toán", slots.payment_method && text(slots.payment_method));
   add("Tiện ích và giao tiếp", slots.social.map(text).join(", "));
 
-  const phrases = [];
-  if (slots.item_type) phrases.push("Xin " + text(slots.item_type).toLocaleLowerCase("vi"));
-  if (slots.service_type) phrases.push(text(slots.service_type).toLocaleLowerCase("vi"));
-  for (const label of Object.values(slots.modifiers)) phrases.push(text(label).toLocaleLowerCase("vi"));
-  if (slots.utensils.length) {
-    phrases.push("xin thêm " + slots.utensils.map(label => text(label).toLocaleLowerCase("vi")).join(", "));
+  const lower = label => text(label).toLocaleLowerCase("vi");
+  const modifiers = Object.values(slots.modifiers).map(lower);
+  const service = slots.service_type && lower(slots.service_type);
+  const sentences = [];
+  if (slots.item_type) {
+    const item = [lower(slots.item_type), ...modifiers].join(", ");
+    sentences.push(`Khách muốn ${item}${service ? (slots.service_type === "MANG_VE" ? " để mang về" : `, ${service}`) : ""}`);
+  } else {
+    if (service) sentences.push(`Khách muốn ${service}`);
+    if (modifiers.length) sentences.push(`Khách yêu cầu ${modifiers.join(", ")}`);
   }
-  if (slots.price_inquiry) phrases.push("xin hỏi giá");
-  if (slots.payment_method) phrases.push("thanh toán bằng " + text(slots.payment_method).toLocaleLowerCase("vi"));
-  for (const label of slots.social) phrases.push(text(label).toLocaleLowerCase("vi"));
-  const sentence = phrases.length ? phrases.join("; ") : "";
-  const intentText = sentence ? sentence[0].toLocaleUpperCase("vi") + sentence.slice(1) + "." : "";
+  if (slots.utensils.length) sentences.push(`Khách xin thêm ${slots.utensils.map(lower).join(", ")}`);
+  if (slots.price_inquiry) sentences.push("Khách hỏi giá");
+  if (slots.payment_method) sentences.push(`Khách muốn thanh toán bằng ${lower(slots.payment_method)}`);
+  for (const label of slots.social) sentences.push(`Khách ${lower(label)}`);
+  const intentText = sentences.length ? sentences.join(". ") + "." : "";
 
   const suggestions = [slots.service_type, slots.payment_method, ...slots.social]
     .filter(Boolean).map(label => vocabulary[label].suggestion);

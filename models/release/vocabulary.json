@@ -87,20 +87,10 @@
     "slot": "payment",
     "suggestion": "Dạ, anh/chị có thể thanh toán bằng tiền mặt ạ."
   },
-  "CAM_ON": {
-    "text": "Cảm ơn",
-    "slot": "social",
-    "suggestion": "Dạ, em cảm ơn anh/chị ạ."
-  },
   "NHA_VE_SINH": {
     "text": "Hỏi nhà vệ sinh",
     "slot": "social",
     "suggestion": "Dạ, em sẽ chỉ đường đến nhà vệ sinh cho anh/chị ạ."
-  },
-  "WIFI": {
-    "text": "Xin Wi-Fi",
-    "slot": "social",
-    "suggestion": "Dạ, em sẽ gửi thông tin Wi-Fi cho anh/chị ạ."
   },
   "IT_DUONG": {
     "text": "Ít đường",

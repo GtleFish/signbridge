@@ -87,12 +87,12 @@ export function createPollingSocket(role, { onConnection, onEvent }) {
 
   openSession();
   return {
-    send(event, data) {
+    send(event, data, ackTimeout = ACK_MS) {
       const session = active;
       if (!session?.connected || session.controller.signal.aborted) return Promise.resolve(false);
       const id = nextAck++;
       return new Promise(resolve => {
-        const timer = setTimeout(() => finish(false), ACK_MS);
+        const timer = setTimeout(() => finish(false), ackTimeout);
         function finish(ok) {
           clearTimeout(timer);
           session.acks.delete(id);

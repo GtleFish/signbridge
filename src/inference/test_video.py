@@ -8,7 +8,7 @@ Cách dùng:
     py -3.11 src/inference/test_video.py <đường_dẫn_video>
 
 Ví dụ:
-    py -3.11 src/inference/test_video.py E:\\TranKhanhDuy\\doan\\cam_on.mp4
+    py -3.11 src/inference/test_video.py E:\\TranKhanhDuy\\doan\\bao_nhieu_tien.mp4
     py -3.11 src/inference/test_video.py test_camon.mp4
 
 Phím tắt khi đang chạy:
@@ -34,8 +34,8 @@ from collections import deque, Counter
 # ─────────────────────────────────────────
 BASE_DIR        = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HAND_MODEL_PATH = os.path.join(BASE_DIR, "assets", "hand_landmarker.task")
-VSL_MODEL_PATH  = os.path.join(BASE_DIR, "models", "vsl_model.keras")
-ACTIONS_PATH    = os.path.join(BASE_DIR, "models", "actions.npy")
+VSL_MODEL_PATH  = os.path.join(BASE_DIR, "models", "release", "vsl_model.keras")
+ACTIONS_PATH    = os.path.join(BASE_DIR, "models", "release", "actions.npy")
 
 
 # ─────────────────────────────────────────
@@ -164,7 +164,7 @@ def run(video_path: str):
 
     processor = SignBridgeStreamProcessor(
         vsl_model=vsl_model, actions=actions,
-        window_size=30, voting_size=3, threshold=0.70,
+        window_size=vsl_model.input_shape[1], voting_size=3, threshold=0.70,
     )
 
     # HandLandmarker – VIDEO mode (timestamp bắt buộc tăng dần)

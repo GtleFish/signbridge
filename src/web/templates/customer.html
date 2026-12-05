@@ -7,21 +7,59 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
 </head>
-<body>
-  <header class="customer-header"><h1>SignBridge <span>· Màn hình khách</span></h1></header>
-  <main class="customer-layout">
+<body class="kiosk">
+  <header class="kiosk-header">
+    <div class="header-content">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">S</span>SignBridge</span>
+      <span class="screen-label">Màn hình khách</span>
+      <p id="connection" class="status" role="status">Đang kết nối…</p>
+    </div>
+  </header>
+  <main class="workspace customer-layout">
     <section class="panel camera" aria-labelledby="cameraTitle">
-      <h2 id="cameraTitle">Ra dấu trước camera</h2>
-      <img class="video" src="{{ url_for('video_feed') }}" width="640" height="480"
-           alt="Hình camera kèm khung xương bàn tay khi phát hiện cử chỉ">
-      <p id="recognition" role="status">Đang kết nối với quầy…</p>
+      <h1 id="cameraTitle">Ra dấu trước camera</h1>
+      <ol class="gesture-steps" aria-label="Các bước ra ký hiệu">
+        <li aria-current="step">Bắt đầu</li>
+        <li>Ra dấu và bấm Xong</li>
+        <li>Xác nhận</li>
+      </ol>
+      <div class="camera-frame">
+        <img class="video" src="{{ url_for('video_feed') }}" width="640" height="480"
+             alt="Hình camera kèm khung xương bàn tay khi phát hiện cử chỉ">
+      </div>
+      <p id="recognition" class="status" role="status">Đang kết nối camera…</p>
       <button type="button" id="gestureAction" disabled>Bắt đầu ký hiệu</button>
+      <div id="candidate" class="gesture-candidate" hidden>
+        <p class="field-label">Ký hiệu vừa nhận diện</p>
+        <p id="candidateText" aria-live="polite"></p>
+        <div class="actions gesture-actions">
+          <button type="button" id="confirmSign">Xác nhận</button>
+          <button type="button" id="retrySign" class="secondary">Thực hiện lại</button>
+        </div>
+      </div>
+      {% if demo_recording %}
+      <details class="demo-recording">
+        <summary>Ghi clip demo đang bật</summary>
+        <label for="demoLabel">Nhãn đúng để chấm clip (không bắt buộc)</label>
+        <select id="demoLabel">
+          <option value="">Chưa gắn nhãn</option>
+          {% for label, entry in vocabulary.items() %}
+          <option value="{{ label }}">{{ entry.text }}</option>
+          {% endfor %}
+        </select>
+        <p id="demoStatus" role="status">SignBridge ghi video từ lúc bấm Bắt đầu ký hiệu đến khi bấm Xong ký hiệu. Video được lưu trên máy chạy SignBridge.</p>
+      </details>
+      {% endif %}
     </section>
-    <div class="customer-text">
+    <div class="stack">
       <section class="panel" aria-labelledby="intentTitle">
         <h2 id="intentTitle">Yêu cầu của bạn</h2>
-        <ul id="signLabels" class="sign-labels" aria-label="Các ký hiệu đã nhận diện"></ul>
-        <p id="intentText" aria-live="polite">Chưa có yêu cầu.</p>
+        <p id="intentText" class="empty" aria-live="polite">Chưa có ký hiệu đã xác nhận.</p>
+        <ul id="signLabels" class="sign-labels" aria-label="Các ký hiệu đã xác nhận"></ul>
+        <div class="draft-footer">
+          <button type="button" id="submitRequest" disabled>Gửi yêu cầu</button>
+          <p id="requestStatus" class="feedback" role="status"></p>
+        </div>
       </section>
       <section class="panel staff-reply" aria-labelledby="replyTitle">
         <h2 id="replyTitle">Phản hồi từ nhân viên</h2>
