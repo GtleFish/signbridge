@@ -23,7 +23,7 @@ py -3.11 -m venv .venv
 Lần thiết lập đầu tiên cần Internet để cài thư viện và tải MediaPipe cho Python và trình duyệt. Bộ nhận diện và hai màn hình có thể chạy trên mạng nội bộ sau khi thiết lập. Mở [trang chọn màn hình](http://127.0.0.1:5000/) hoặc mở trực tiếp [màn hình khách](http://127.0.0.1:5000/customer) và [màn hình nhân viên](http://127.0.0.1:5000/staff).
 
 - **Khách hàng** bấm **Bắt đầu ký hiệu**, thực hiện trọn cụm động tác rồi bấm **Xong ký hiệu**. Hệ thống đề xuất tối đa một nhãn cho mỗi lượt hoặc yêu cầu ra dấu lại. Khách xác nhận các ký hiệu rồi bấm **Gửi yêu cầu** khi đã đủ ý.
-- **Nhân viên** chọn câu trả lời nhanh hoặc nhập văn bản rồi bấm **Gửi cho khách**. Để thử khi chưa có webcam, mở **Công cụ giả lập và chẩn đoán** trên màn hình nhân viên và chọn một ký hiệu trong mục **Giả lập ký hiệu**. Tùy chọn đọc ký hiệu dùng giọng tiếng Việt cài trên thiết bị mở màn hình nhân viên.
+- **Nhân viên** chọn câu trả lời nhanh hoặc nhập văn bản rồi bấm **Gửi cho khách**.
 
 Máy chủ mặc định lắng nghe ở `127.0.0.1:5000`. Để dùng hai thiết bị trong LAN nội bộ, đặt `$env:SIGNBRIDGE_HOST = "0.0.0.0"` trước khi chạy, rồi mở `http://<IP-máy-chủ>:5000` trên thiết bị còn lại. Hai đường dẫn phục vụ vai trò giao diện của một quầy.
 
@@ -53,7 +53,7 @@ Chạy từ thư mục gốc trên máy có Docker và Docker Compose. Image CI 
 docker compose up --build -d
 ```
 
-Mở [SignBridge](http://127.0.0.1:5000/) rồi dùng **Giả lập ký hiệu** trên màn hình nhân viên. Trên máy Linux có webcam tại `/dev/video0`, dùng cấu hình bổ sung để cấp webcam cho container.
+Mở [SignBridge](http://127.0.0.1:5000/) để mở hai màn hình và thử trao đổi bằng webcam của thiết bị khách. Trên máy Linux có webcam tại `/dev/video0`, dùng cấu hình bổ sung để cấp webcam cho container.
 
 ```sh
 docker compose -f compose.yaml -f compose.camera.yaml up --build -d

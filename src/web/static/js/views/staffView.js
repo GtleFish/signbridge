@@ -1,6 +1,5 @@
 import { connectCounter } from "../core/socketClient.js";
 import { readIntent } from "../core/intent.js";
-import { createSpeaker } from "../core/speech.js";
 
 const vocabulary = JSON.parse(document.querySelector("#vocabulary").textContent);
 const intentText = document.querySelector("#intentText");
@@ -10,18 +9,14 @@ const draft = document.querySelector("#draft");
 const sendManual = replyForm.querySelector('button[type="submit"]');
 const connection = document.querySelector("#connection");
 const requestState = document.querySelector("#requestState");
-const recognition = document.querySelector("#recognition");
 const presetGroups = document.querySelector("#presets");
 const lastReply = document.querySelector("#lastReply");
-const mockGrid = document.querySelector("#mock");
 const confirmedSigns = document.querySelector("#confirmedSigns");
 const signList = confirmedSigns.querySelector("ul");
 const useSuggestion = document.querySelector("#useSuggestion");
 const suggestion = document.querySelector("#suggestion");
 const suggestionCard = document.querySelector("#suggestionCard");
 const notice = document.querySelector("#notice");
-const voiceSwitch = document.querySelector("#voice");
-const speaker = createSpeaker();
 
 let snapshot = null;
 let intent = null;
@@ -34,7 +29,6 @@ function updateActions() {
   useSuggestion.disabled = !ready || !intent?.suggestion;
   sendManual.disabled = !online || sending || !draft.value.trim();
   for (const button of presetGroups.querySelectorAll("button")) button.disabled = !online || sending;
-  for (const button of mockGrid.querySelectorAll("button")) button.disabled = !online;
 }
 
 function clearSuggestedDraft() {
@@ -45,13 +39,6 @@ function clearSuggestedDraft() {
 function render(next) {
   if (snapshot && next.revision <= snapshot.revision) return;
   const measuredTurn = next.turn?.measurementId && snapshot?.turn?.id !== next.turn.id ? next.turn.id : null;
-  // Only speak fresh camera signs. A reconnect snapshot can contain older signs.
-  if (snapshot && next.turn?.source === "camera" && voiceSwitch.checked) {
-    const previous = snapshot.turn?.id === next.turn.id ? snapshot.turn.signs.length : 0;
-    for (const { label } of next.turn.signs.slice(previous)) {
-      if (vocabulary[label]) speaker.speak(vocabulary[label].text);
-    }
-  }
   if (snapshot?.turn?.id !== next.turn?.id) clearSuggestedDraft();
   else if (suggestedDraft) suggestedDraft.revision = next.revision;
   snapshot = next;
@@ -81,9 +68,6 @@ function render(next) {
 
 const socket = connectCounter("staff", {
   onSnapshot: render,
-  onRecognition: state => {
-    if (recognition.textContent !== state.status) recognition.textContent = state.status;
-  },
   onConnection: connected => {
     online = connected;
     clearSuggestedDraft();
@@ -143,24 +127,6 @@ useSuggestion.addEventListener("click", () => {
 draft.addEventListener("input", () => {
   if (suggestedDraft && draft.value !== suggestedDraft.value) suggestedDraft = null;
   updateActions();
-});
-
-mockGrid.addEventListener("click", async event => {
-  const button = event.target.closest("[data-label]");
-  if (button && !await socket.mockSign(button.dataset.label)) {
-    notice.dataset.state = "warning";
-    notice.textContent = "Chưa gửi được cử chỉ giả lập.";
-  }
-});
-
-voiceSwitch.addEventListener("change", () => {
-  if (!voiceSwitch.checked) {
-    speaker.stop();
-  } else if (!speaker.available()) {
-    voiceSwitch.checked = false;
-    notice.dataset.state = "warning";
-    notice.textContent = "Thiết bị chưa có giọng tiếng Việt ngoại tuyến.";
-  }
 });
 
 updateActions();

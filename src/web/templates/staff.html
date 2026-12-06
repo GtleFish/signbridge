@@ -65,20 +65,6 @@
       </div>
       <p id="notice" class="feedback" role="status"></p>
     </section>
-    <details class="panel tools">
-      <summary>Công cụ giả lập và chẩn đoán</summary>
-      <div class="tools-panel">
-        <h2>Nhận diện và kết nối</h2>
-        <p id="recognition">Đang chờ camera.</p>
-        <label class="voice"><input id="voice" type="checkbox"> Đọc ký hiệu của khách bằng giọng Việt cài trên thiết bị</label>
-        <h2>Giả lập ký hiệu</h2>
-        <div id="mock" class="actions">
-          {% for label, entry in vocabulary.items() %}
-          <button type="button" class="secondary" data-label="{{ label }}" disabled>{{ entry.text }}</button>
-          {% endfor %}
-        </div>
-      </div>
-    </details>
   </main>
   <script type="application/json" id="vocabulary">{{ vocabulary | tojson }}</script>
   <script type="module" src="{{ url_for('static', filename='js/views/staffView.js') }}"></script>

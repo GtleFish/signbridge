@@ -5,7 +5,7 @@ export function connectCounter(role, { onSnapshot, onRecognition, onConnection, 
     onConnection,
     onEvent(event, data) {
       if (event === "conversation") onSnapshot(data);
-      if (event === "recognition") onRecognition(data);
+      if (event === "recognition") onRecognition?.(data);
       if (event === "staff_received") onStaffReceived?.(data);
     },
   });
@@ -18,6 +18,5 @@ export function connectCounter(role, { onSnapshot, onRecognition, onConnection, 
     submitRequest: (signIds, measurementId) => socket.send("submit_request", { signIds, measurementId }),
     acknowledgeRequest: turnId => socket.send("staff_received", { turnId }),
     sendReply: async data => (await socket.send("staff_reply", data))?.ok === true,
-    mockSign: async label => (await socket.send("mock_sign", { label }))?.ok === true,
   };
 }
