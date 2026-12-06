@@ -72,12 +72,6 @@
         <h2 id="replyTitle">Phản hồi từ nhân viên</h2>
         <p id="staffReply" role="status">Đang chờ nhân viên phản hồi.</p>
       </section>
-      <section class="panel" id="measurementPanel" aria-labelledby="measurementTitle"{% if not browser_camera %} hidden{% endif %}>
-        <h2 id="measurementTitle">Kết quả thử nghiệm</h2>
-        <p>Số đo được ghi tự động, không lưu hình ảnh. Hãy tải CSV sau khi thử xong và trước khi đóng hoặc tải lại trang.</p>
-        <p id="measureStatus" role="status">Chưa có lượt ký hiệu đã ghi.</p>
-        <button type="button" id="measureExport" class="secondary" disabled>Tải CSV</button>
-      </section>
     </div>
   </main>
   <script type="application/json" id="vocabulary">{{ vocabulary | tojson }}</script>

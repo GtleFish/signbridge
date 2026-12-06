@@ -90,10 +90,6 @@ Model mặc định nạp ba tệp đi cùng nhau là `vsl_model.keras`, `action
 
 ## Kiểm thử nhận diện
 
-Màn hình khách tự ghi số đo khi người dùng hoàn tất lượt ký hiệu bằng webcam trình duyệt. Sau khi thử xong, bấm **Tải CSV** ở mục **Kết quả thử nghiệm** trước khi đóng hoặc tải lại tab. Bảng ghi nhãn đề xuất, số khung hình đã qua MediaPipe, FPS và thời gian từ **Xong ký hiệu** đến lúc giao diện khách cập nhật. Hai cột `scenario` và `expected_label` để trống. Lượt có nhãn đề xuất mang trạng thái `ungraded`, lượt chưa nhận diện được mang trạng thái `retry`.
-
-Nếu màn hình nhân viên cùng phiên đang mở, cột `submit_to_staff_ack_ms` ghi thời gian từ lúc khách bấm gửi đến khi khách nhận xác nhận sau khi giao diện nhân viên cập nhật. Phép đo bao gồm đường truyền trả về. Ô trống nghĩa là chưa nhận xác nhận trong 15 giây hoặc lượt chưa được gửi. Với một yêu cầu gồm nhiều ký hiệu, dùng `request_id` để chỉ tính độ trễ gửi một lần. Kết quả lưu trong tab, chỉ có số đo và nhãn, không lưu hình ảnh hoặc điểm mốc.
-
 ```powershell
 .\.venv\Scripts\python.exe test_accuracy.py "C:\video\bao_nhieu_tien.mp4" BAO_NHIEU_TIEN
 ```
