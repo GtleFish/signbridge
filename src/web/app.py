@@ -226,8 +226,8 @@ def enhance_turn(conversation, key, turn_id, labels):
         failure = "timeout"
         app.logger.warning("Gemini request exceeded the %.1fs deadline", gemini_service.TIMEOUT)
     except HTTPError as exc:
-        failure = f"http_{exc.code}"
-        app.logger.warning("Gemini returned HTTP %s", exc.code)
+        failure = gemini_service.http_failure(exc)
+        app.logger.warning("Gemini returned HTTP %s (%s)", exc.code, failure)
     except URLError as exc:
         failure = "timeout" if isinstance(exc.reason, TimeoutError) else "connection_error"
         app.logger.warning("Gemini connection failed (%s)", type(exc.reason).__name__)

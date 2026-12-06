@@ -13,6 +13,24 @@ _workers = ThreadPoolExecutor(max_workers=2, thread_name_prefix="gemini")
 _capacity = BoundedSemaphore(2)
 
 
+def http_failure(error):
+    fallback = f"http_{error.code}"
+    if error.code != 400:
+        return fallback
+    try:
+        body = json.loads(error.read(16384))["error"]
+        if body.get("status") == "FAILED_PRECONDITION":
+            message = str(body.get("message", "")).lower()
+            if "location" in message or "country" in message:
+                return "gemini_location"
+            return "gemini_precondition"
+        if any(detail.get("reason") == "API_KEY_INVALID" for detail in body.get("details", [])):
+            return "gemini_key_invalid"
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        pass
+    return fallback
+
+
 def _generate(api_key, slot_texts, deadline):
     payload = {
         "systemInstruction": {"parts": [{"text": (
