@@ -29,7 +29,7 @@ Máy chủ mặc định lắng nghe ở `127.0.0.1:5000`. Để dùng hai thi�
 
 ### Phiên giao tiếp riêng
 
-Các phiên có yêu cầu, phản hồi và gợi ý Gemini riêng. Khi truy cập trực tiếp máy chủ qua địa chỉ nội bộ, đường dẫn `/customer` và `/staff` mở phiên mặc định.
+Các phiên có yêu cầu và phản hồi riêng. Khi truy cập trực tiếp máy chủ qua địa chỉ nội bộ, đường dẫn `/customer` và `/staff` mở phiên mặc định.
 
 Khi mở link mời công khai, mỗi trình duyệt tự nhận một phiên riêng. Mở lại link mời trên cùng trình duyệt sẽ về phiên cũ khi phiên còn hiệu lực. Để người khác cùng vào phiên, gửi đường dẫn khách hoặc nhân viên có `?room=…` sau khi họ đã mở link mời.
 
@@ -41,16 +41,9 @@ Các trình duyệt có thể nhận diện đồng thời. Chế độ webcam g
 
 Nếu chạy mọi lượt nhận diện trong trình duyệt, đặt `SIGNBRIDGE_SERVER_CAMERA=0` trước khi chạy Flask để webcam của laptop cũng có thể được trình duyệt sử dụng.
 
-### Gemini tùy chọn
+### Gợi ý phản hồi tại quầy
 
-SignBridge diễn đạt yêu cầu từ các ký hiệu đã xác nhận ngay trên máy. Để bật gợi ý phản hồi qua Gemini, đặt khóa trong phiên PowerShell trước khi khởi động Flask.
-
-```powershell
-$env:GEMINI_API_KEY = "<khóa API của bạn>"
-.\.venv\Scripts\python.exe -m src.web.app
-```
-
-Khi có Internet, nhân viên có thể bấm **Gợi ý trả lời với Gemini**, đưa bản nháp vào ô soạn rồi chỉnh sửa trước khi gửi.
+SignBridge nhóm các ký hiệu đã xác nhận theo ý định và ghép thành câu tiếng Việt theo mẫu. Nhân viên có thể bấm **Đưa vào ô soạn** để dùng gợi ý tại quầy, chỉnh sửa rồi gửi cho khách.
 
 ## Docker và CI/CD
 
@@ -66,7 +59,7 @@ Mở [SignBridge](http://127.0.0.1:5000/) rồi dùng **Giả lập ký hiệu**
 docker compose -f compose.yaml -f compose.camera.yaml up --build -d
 ```
 
-Để dùng hai thiết bị trong cùng LAN, đặt `SIGNBRIDGE_BIND=0.0.0.0` trong tệp `.env` ở thư mục gốc rồi chạy lại Compose. Có thể đặt `GEMINI_API_KEY` và `SIGNBRIDGE_DEMO_RECORDING` trong cùng tệp. Video demo được lưu tại `data/demo_recordings/` trên máy chủ.
+Để dùng hai thiết bị trong cùng LAN, đặt `SIGNBRIDGE_BIND=0.0.0.0` trong tệp `.env` ở thư mục gốc rồi chạy lại Compose. Có thể đặt `SIGNBRIDGE_DEMO_RECORDING` trong cùng tệp. Video demo được lưu tại `data/demo_recordings/` trên máy chủ.
 
 [GitHub Actions](.github/workflows/docker.yml) build và chạy thử container trên pull request và khi cập nhật `main`. Sau khi kiểm tra thành công trên `main`, workflow phát hành image lên `ghcr.io/gtlefish/signbridge` với hai tag `latest` và `sha-<commit>`.
 

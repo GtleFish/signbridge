@@ -17,7 +17,6 @@ export function connectCounter(role, { onSnapshot, onRecognition, onConnection, 
     editRequest: (action, signId) => socket.send("edit_request", { action, signId }),
     submitRequest: (signIds, measurementId) => socket.send("submit_request", { signIds, measurementId }),
     acknowledgeRequest: turnId => socket.send("staff_received", { turnId }),
-    suggestReply: turnId => socket.send("suggest_reply", { turnId }),
     sendReply: async data => (await socket.send("staff_reply", data))?.ok === true,
     mockSign: async label => (await socket.send("mock_sign", { label }))?.ok === true,
   };

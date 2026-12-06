@@ -2,7 +2,6 @@
 import json
 import os
 import re
-from concurrent.futures import TimeoutError
 from hashlib import sha256
 from hmac import compare_digest
 from io import BytesIO
@@ -10,7 +9,6 @@ from pathlib import Path
 from secrets import token_urlsafe
 from threading import Lock, Thread
 from time import monotonic
-from urllib.error import HTTPError, URLError
 
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_file, send_from_directory, url_for
 from flask_socketio import SocketIO, emit, join_room
@@ -18,11 +16,9 @@ from werkzeug.serving import make_server
 from werkzeug.wrappers import Request
 
 if __package__:
-    from . import gemini_service
     from .browser_assets import BROWSER_ASSETS, export_browser_model
     from .conversation import Conversation
 else:
-    import gemini_service
     from browser_assets import BROWSER_ASSETS, export_browser_model
     from conversation import Conversation
 
@@ -45,19 +41,10 @@ rooms_lock = Lock()
 connections = {}
 
 
-def customer_snapshot(snapshot):
-    turn = snapshot["turn"]
-    if turn is None:
-        return snapshot
-    return {**snapshot, "turn": {
-        key: value for key, value in turn.items() if key not in ("enhancement", "enhancement_status")
-    }}
-
-
 def new_conversation(room_id):
     def publish(snapshot):
         socketio.emit("conversation", snapshot, to=f"{room_id}:staff")
-        socketio.emit("conversation", customer_snapshot(snapshot), to=f"{room_id}:customer")
+        socketio.emit("conversation", snapshot, to=f"{room_id}:customer")
 
     return Conversation(publish, VOCABULARY, PRESETS)
 
@@ -205,43 +192,6 @@ def performance():
     return jsonify(engine.get_performance() if engine else {"server_camera": False})
 
 
-def api_key():
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if key:
-        return key
-    try:
-        return (ROOT.parent.parent / "apikey").read_text(encoding="utf-8-sig").strip()
-    except OSError:
-        return ""
-
-
-def enhance_turn(conversation, key, turn_id, labels):
-    deadline = monotonic() + gemini_service.TIMEOUT
-    slots = [{"slot": VOCABULARY[label]["slot"], "text": VOCABULARY[label]["text"]} for label in labels]
-    failure = "unavailable"
-    output = None
-    try:
-        output = gemini_service.enhance(key, {"turnId": turn_id, "signs": slots}, deadline)
-    except TimeoutError:
-        failure = "timeout"
-        app.logger.warning("Gemini request exceeded the %.1fs deadline", gemini_service.TIMEOUT)
-    except HTTPError as exc:
-        failure = gemini_service.http_failure(exc)
-        app.logger.warning("Gemini returned HTTP %s (%s)", exc.code, failure)
-    except URLError as exc:
-        failure = "timeout" if isinstance(exc.reason, TimeoutError) else "connection_error"
-        app.logger.warning("Gemini connection failed (%s)", type(exc.reason).__name__)
-    except OSError as exc:
-        failure = "connection_error"
-        app.logger.warning("Gemini connection failed (%s)", type(exc).__name__)
-    except (KeyError, TypeError, ValueError, IndexError) as exc:
-        failure = "invalid_response"
-        app.logger.warning("Gemini response could not be read (%s)", type(exc).__name__)
-    if output is not None and monotonic() >= deadline:
-        output, failure = None, "timeout"
-    conversation.complete_enhancement(turn_id, output, failure=failure)
-
-
 @socketio.on("connect")
 def on_connect(auth):
     role = auth.get("role") if isinstance(auth, dict) else None
@@ -258,7 +208,7 @@ def on_connect(auth):
         idle_rooms.pop(room_id, None)
     join_room(f"{room_id}:{role}")
     snapshot = conversation.snapshot()
-    emit("conversation", customer_snapshot(snapshot) if role == "customer" else snapshot)
+    emit("conversation", snapshot)
     if engine is not None:
         emit("recognition", engine.get_state())
 
@@ -357,24 +307,6 @@ def staff_received(data):
     if not connection:
         return {"ok": False}
     socketio.emit("staff_received", turn["measurementId"], to=f"{connection[0]}:customer")
-    return {"ok": True}
-
-
-@socketio.on("suggest_reply")
-def suggest_reply(data):
-    conversation = current_conversation("staff")
-    if conversation is None or not isinstance(data, dict) or not isinstance(data.get("turnId"), str):
-        return {"ok": False}
-    turn_id = data["turnId"]
-    key = api_key()
-    labels = conversation.begin_enhancement(turn_id, bool(key))
-    if labels is None:
-        return {"ok": False}
-    if labels:
-        try:
-            socketio.start_background_task(enhance_turn, conversation, key, turn_id, labels)
-        except RuntimeError:
-            conversation.complete_enhancement(turn_id, None)
     return {"ok": True}
 
 

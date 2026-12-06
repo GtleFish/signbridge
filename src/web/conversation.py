@@ -97,26 +97,6 @@ class Conversation:
             self._changed()
             return True
 
-    def begin_enhancement(self, turn_id, has_key):
-        with self._lock:
-            turn = self._turn
-            if not turn or not turn["committed"] or turn["id"] != turn_id:
-                return None
-            if turn.get("enhancement_status") in ("pending", "ready"):
-                return ()
-            turn["enhancement_status"] = "pending" if has_key else "unconfigured"
-            self._changed()
-            return [sign["label"] for sign in turn["signs"]] if has_key else ()
-
-    def complete_enhancement(self, turn_id, result, *, failure="unavailable"):
-        with self._lock:
-            if not self._turn or self._turn["id"] != turn_id:
-                return
-            self._turn["enhancement_status"] = "ready" if result else failure
-            if result:
-                self._turn["enhancement"] = result
-            self._changed()
-
     def _commit(self, turn_id, sign_id):
         with self._lock:
             turn = self._turn

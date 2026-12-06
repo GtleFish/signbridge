@@ -56,12 +56,10 @@
         <textarea id="draft" rows="3" maxlength="500" required placeholder="Nhập tin nhắn cho khách…"></textarea>
         <div class="actions composer-actions">
           <button type="submit" disabled>Gửi cho khách</button>
-          <button type="button" id="generateSuggestion" class="secondary" disabled>Gợi ý trả lời với Gemini</button>
         </div>
       </form>
-      <p id="enhancementStatus" class="feedback" role="status" hidden></p>
       <div id="suggestionCard" class="suggestion-card" hidden>
-        <h3 id="suggestionTitle">Gợi ý phản hồi</h3>
+        <h3>Gợi ý tại quầy</h3>
         <p id="suggestion" aria-live="polite"></p>
         <button type="button" id="useSuggestion" class="secondary" disabled>Đưa vào ô soạn</button>
       </div>
