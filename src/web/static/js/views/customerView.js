@@ -26,9 +26,6 @@ const correctedCamera = document.createElement("canvas");
 const correctedContext = correctedCamera.getContext("2d");
 const browserCamera = () => !serverCamera || useLocalCamera.checked;
 const measurePanel = document.querySelector("#measurementPanel");
-const measureEnabled = document.querySelector("#measureEnabled");
-const measureExpected = document.querySelector("#measureExpected");
-const measureScenario = document.querySelector("#measureScenario");
 const measureStatus = document.querySelector("#measureStatus");
 const measureExport = document.querySelector("#measureExport");
 const measurements = [];
@@ -54,8 +51,7 @@ function addMeasurement(result, elapsed, finishedAt) {
   if (!current) return;
   const candidate = result?.draft?.candidate;
   const predicted = candidate?.label ?? "";
-  const outcome = !result?.ok ? "error" : !predicted ? "retry"
-    : !current.expected ? "ungraded" : predicted === current.expected ? "correct" : "wrong";
+  const outcome = !result?.ok ? "error" : predicted ? "ungraded" : "retry";
   const row = {
     ...current,
     predicted,
@@ -74,7 +70,7 @@ function addMeasurement(result, elapsed, finishedAt) {
 measureExport.addEventListener("click", () => {
   const headers = ["utc", "scenario", "expected_label", "predicted_label", "outcome",
     "processed_frames", "processing_fps", "finish_to_ui_ms", "request_id", "submit_to_staff_ack_ms"];
-  const rows = measurements.map(row => [row.utc, row.scenario, row.expected, row.predicted, row.outcome,
+  const rows = measurements.map(row => [row.utc, "", "", row.predicted, row.outcome,
     row.frames, row.fps, row.finishMs, row.requestId, row.staffAckMs]);
   const csv = "\uFEFF" + [headers, ...rows].map(row => row.join(",")).join("\r\n") + "\r\n";
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -224,8 +220,7 @@ function showStatus(element, message, state) {
 
 function updateGestureAction() {
   const locked = !online || pending;
-  measurePanel.hidden = !browserCamera() || !navigator.mediaDevices?.getUserMedia;
-  measureEnabled.disabled = measureExpected.disabled = measureScenario.disabled = pending || recording;
+  measurePanel.hidden = !browserCamera() && measurements.length === 0;
   if (useLocalCamera) useLocalCamera.disabled = locked || recording;
   gestureAction.hidden = Boolean(requestDraft.candidate);
   gestureAction.disabled = locked;
@@ -367,9 +362,8 @@ gestureAction.addEventListener("click", async () => {
         });
         const resources = await browserResources;
         if (!online || connection !== currentConnection) return null;
-        if (measureEnabled.checked) currentMeasurement = {
-          utc: new Date().toISOString(), scenario: measureScenario.value,
-          expected: measureExpected.value, frames: 0, started: performance.now(),
+        currentMeasurement = {
+          utc: new Date().toISOString(), frames: 0, started: performance.now(),
         };
         startCameraFrames(resources);
         return { ok: true, status: "Đang nhận diện trên thiết bị này…" };

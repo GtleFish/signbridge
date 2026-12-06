@@ -68,30 +68,15 @@
           <p id="requestStatus" class="feedback" role="status"></p>
         </div>
       </section>
-      <details class="panel" id="measurementPanel" hidden>
-        <summary>Đo hiệu năng</summary>
-        <label><input type="checkbox" id="measureEnabled"> Ghi số đo trong tab này</label>
-        <label for="measureScenario">Kịch bản</label>
-        <select id="measureScenario">
-          <option value="1">1. Mang về</option>
-          <option value="2">2. Ít đá, ít cay</option>
-          <option value="3">3. Hỏi giá, chuyển khoản</option>
-          <option value="other">Kịch bản khác</option>
-        </select>
-        <label for="measureExpected">Nhãn kỳ vọng cho lượt tiếp theo</label>
-        <select id="measureExpected">
-          <option value="">Chưa chọn nhãn</option>
-          {% for label, entry in vocabulary.items() %}
-          <option value="{{ label }}">{{ entry.text }}</option>
-          {% endfor %}
-          <option value="OUTSIDE_VOCABULARY">Ngoài từ vựng</option>
-        </select>
-        <p id="measureStatus" role="status"></p>
-        <button type="button" id="measureExport" class="secondary" disabled>Tải CSV</button>
-      </details>
       <section class="panel staff-reply" aria-labelledby="replyTitle">
         <h2 id="replyTitle">Phản hồi từ nhân viên</h2>
         <p id="staffReply" role="status">Đang chờ nhân viên phản hồi.</p>
+      </section>
+      <section class="panel" id="measurementPanel" aria-labelledby="measurementTitle"{% if not browser_camera %} hidden{% endif %}>
+        <h2 id="measurementTitle">Kết quả thử nghiệm</h2>
+        <p>Số đo được ghi tự động, không lưu hình ảnh. Hãy tải CSV sau khi thử xong và trước khi đóng hoặc tải lại trang.</p>
+        <p id="measureStatus" role="status">Chưa có lượt ký hiệu đã ghi.</p>
+        <button type="button" id="measureExport" class="secondary" disabled>Tải CSV</button>
       </section>
     </div>
   </main>
