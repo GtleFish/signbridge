@@ -73,7 +73,7 @@ class Conversation:
                 "signs": list(draft["signs"]) if draft else [],
             }}
 
-    def submit_customer(self, owner, sign_ids):
+    def submit_customer(self, owner, sign_ids, measurement_id=None):
         with self._lock:
             if self._submissions.get(owner) == sign_ids:
                 return ()
@@ -89,6 +89,8 @@ class Conversation:
                 "id": uuid4().hex, "signs": draft["signs"], "committed": True,
                 "source": "camera",
             }
+            if measurement_id:
+                turn["measurementId"] = measurement_id
             self._turn = turn
             del self._drafts[owner]
             self._submissions[owner] = sign_ids

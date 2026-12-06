@@ -51,6 +51,7 @@ function clearSuggestedDraft() {
 
 function render(next) {
   if (snapshot && next.revision <= snapshot.revision) return;
+  const measuredTurn = next.turn?.measurementId && snapshot?.turn?.id !== next.turn.id ? next.turn.id : null;
   // Only speak fresh camera signs. A reconnect snapshot can contain older signs.
   if (snapshot && next.turn?.source === "camera" && voiceSwitch.checked) {
     const previous = snapshot.turn?.id === next.turn.id ? snapshot.turn.signs.length : 0;
@@ -104,6 +105,7 @@ function render(next) {
     return [term, detail];
   }));
   updateActions();
+  if (measuredTurn) void socket.acknowledgeRequest(measuredTurn);
 }
 
 const socket = connectCounter("staff", {

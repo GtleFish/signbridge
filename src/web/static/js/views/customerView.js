@@ -25,6 +25,15 @@ const useLocalCamera = document.querySelector("#useLocalCamera");
 const correctedCamera = document.createElement("canvas");
 const correctedContext = correctedCamera.getContext("2d");
 const browserCamera = () => !serverCamera || useLocalCamera.checked;
+const measurePanel = document.querySelector("#measurementPanel");
+const measureEnabled = document.querySelector("#measureEnabled");
+const measureExpected = document.querySelector("#measureExpected");
+const measureScenario = document.querySelector("#measureScenario");
+const measureStatus = document.querySelector("#measureStatus");
+const measureExport = document.querySelector("#measureExport");
+const measurements = [];
+const requestsInFlight = new Map();
+let currentMeasurement;
 const signText = sign => vocabulary[sign.label]?.text ?? sign.label;
 let requestDraft = { candidate: null, signs: [] };
 let revision = -1;
@@ -38,6 +47,43 @@ let videoFrameRequest;
 let lastVideoTime;
 let browserResources;
 let classifier;
+
+function addMeasurement(result, elapsed, finishedAt) {
+  const current = currentMeasurement;
+  currentMeasurement = null;
+  if (!current) return;
+  const candidate = result?.draft?.candidate;
+  const predicted = candidate?.label ?? "";
+  const outcome = !result?.ok ? "error" : !predicted ? "retry"
+    : !current.expected ? "ungraded" : predicted === current.expected ? "correct" : "wrong";
+  const row = {
+    ...current,
+    predicted,
+    outcome,
+    fps: elapsed > 0 ? (current.frames / elapsed * 1000).toFixed(2) : "",
+    finishMs: Math.round(performance.now() - finishedAt),
+    signId: candidate?.id,
+    requestId: "",
+    staffAckMs: "",
+  };
+  measurements.push(row);
+  measureExport.disabled = false;
+  measureStatus.textContent = `Đã ghi ${measurements.length} lượt trong tab này.`;
+}
+
+measureExport.addEventListener("click", () => {
+  const headers = ["utc", "scenario", "expected_label", "predicted_label", "outcome",
+    "processed_frames", "processing_fps", "finish_to_ui_ms", "request_id", "submit_to_staff_ack_ms"];
+  const rows = measurements.map(row => [row.utc, row.scenario, row.expected, row.predicted, row.outcome,
+    row.frames, row.fps, row.finishMs, row.requestId, row.staffAckMs]);
+  const csv = "\uFEFF" + [headers, ...rows].map(row => row.join(",")).join("\r\n") + "\r\n";
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "signbridge-performance.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 async function prepareBrowserRecognition(onProgress) {
   const controller = new AbortController();
@@ -121,6 +167,7 @@ function startCameraFrames({ model, landmarker, connections }) {
     try {
       correctedContext.drawImage(localCamera, 0, 0);
       const hands = landmarker.detectForVideo(correctedCamera, performance.now()).landmarks;
+      if (currentMeasurement) currentMeasurement.frames++;
       classifier.track(hands, mediaTime);
       drawHands(hands, connections);
       showStatus(recognition, hands.length ? "Đang nhận diện trên thiết bị này…" : "Hãy đưa tay vào khung hình.",
@@ -158,6 +205,7 @@ function stopCameraFrames() {
 function releaseCamera() {
   stopCameraFrames();
   classifier = null;
+  currentMeasurement = null;
   localCamera.srcObject?.getTracks().forEach(track => track.stop());
   localCamera.srcObject = null;
   localCamera.hidden = true;
@@ -176,6 +224,8 @@ function showStatus(element, message, state) {
 
 function updateGestureAction() {
   const locked = !online || pending;
+  measurePanel.hidden = !browserCamera() || !navigator.mediaDevices?.getUserMedia;
+  measureEnabled.disabled = measureExpected.disabled = measureScenario.disabled = pending || recording;
   if (useLocalCamera) useLocalCamera.disabled = locked || recording;
   gestureAction.hidden = Boolean(requestDraft.candidate);
   gestureAction.disabled = locked;
@@ -257,6 +307,13 @@ function editDraft(action, sign) {
 
 const counter = connectCounter("customer", {
   onSnapshot: render,
+  onStaffReceived: id => {
+    const pendingRequest = requestsInFlight.get(id);
+    if (!pendingRequest) return;
+    const elapsed = Math.round(performance.now() - pendingRequest.started);
+    for (const row of pendingRequest.rows) row.staffAckMs = elapsed;
+    requestsInFlight.delete(id);
+  },
   onRecognition: state => {
     if (browserCamera()) return;
     if (recording || !gestureFeedback) {
@@ -288,6 +345,8 @@ gestureAction.addEventListener("click", async () => {
   const useBrowser = browserCamera();
   const currentConnection = connection;
   const expectedLabel = demoLabel?.value || null;
+  const finishedAt = finishing ? performance.now() : null;
+  const elapsed = finishing && currentMeasurement ? finishedAt - currentMeasurement.started : 0;
   requestStatus.textContent = "";
   await requestAction(async () => {
     if (finishing && useBrowser) {
@@ -308,6 +367,10 @@ gestureAction.addEventListener("click", async () => {
         });
         const resources = await browserResources;
         if (!online || connection !== currentConnection) return null;
+        if (measureEnabled.checked) currentMeasurement = {
+          utc: new Date().toISOString(), scenario: measureScenario.value,
+          expected: measureExpected.value, frames: 0, started: performance.now(),
+        };
         startCameraFrames(resources);
         return { ok: true, status: "Đang nhận diện trên thiết bị này…" };
       } catch (error) {
@@ -322,13 +385,14 @@ gestureAction.addEventListener("click", async () => {
     }
     return counter.beginGesture(expectedLabel);
   }, result => {
-    if (result) recording = !finishing && result.ok === true;
+    if (result || (finishing && useBrowser)) recording = !finishing && result?.ok === true;
     if (result?.draft) renderDraft(result.draft);
     const message = finishing && result?.ok && !requestDraft.candidate
       ? "Cần làm lại. Camera chưa nhận diện rõ ký hiệu."
       : result?.status || "Chưa thực hiện được. Vui lòng thử lại.";
     gestureFeedback = true;
     showStatus(recognition, message, requestDraft.candidate ? "ready" : recording ? "working" : "warning");
+    if (finishing && useBrowser) addMeasurement(result, elapsed, finishedAt);
     if (!useBrowser && demoStatus && result?.ok) {
       if (!finishing) {
         demoStatus.textContent = "Đang ghi clip. Bấm Xong ký hiệu để lưu.";
@@ -354,7 +418,20 @@ candidate.addEventListener("click", async event => {
 });
 submitRequest.addEventListener("click", () => {
   if (recording || requestDraft.candidate || !requestDraft.signs.length) return;
-  return requestAction(() => counter.submitRequest(requestDraft.signs.map(sign => sign.id)), result => {
+  const signIds = requestDraft.signs.map(sign => sign.id);
+  const rows = measurements.filter(row => signIds.includes(row.signId));
+  return requestAction(() => {
+    const id = rows.length ? crypto.randomUUID() : undefined;
+    if (id) {
+      for (const row of rows) {
+        row.requestId = id;
+        row.staffAckMs = "";
+      }
+      requestsInFlight.set(id, { rows, started: performance.now() });
+      setTimeout(() => requestsInFlight.delete(id), 15000);
+    }
+    return counter.submitRequest(signIds, id);
+  }, result => {
     if (!result?.ok) {
       showStatus(requestStatus, "Chưa gửi được yêu cầu. Vui lòng thử lại.", "warning");
       return;

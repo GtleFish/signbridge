@@ -1,6 +1,7 @@
 """Flask and Socket.IO entry point for SignBridge."""
 import json
 import os
+import re
 from concurrent.futures import TimeoutError
 from hashlib import sha256
 from hmac import compare_digest
@@ -335,7 +336,28 @@ def submit_request(data):
     sign_ids = data.get("signIds")
     if not isinstance(sign_ids, list) or not all(isinstance(sign_id, str) for sign_id in sign_ids):
         return {"ok": False}
-    return {"ok": conversation.submit_customer(request.sid, sign_ids) is not None}
+    measurement_id = data.get("measurementId")
+    if measurement_id is not None and (
+        not isinstance(measurement_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", measurement_id)
+    ):
+        return {"ok": False}
+    return {"ok": conversation.submit_customer(request.sid, sign_ids, measurement_id) is not None}
+
+
+@socketio.on("staff_received")
+def staff_received(data):
+    conversation = current_conversation("staff")
+    if conversation is None or not isinstance(data, dict):
+        return {"ok": False}
+    turn = conversation.snapshot()["turn"]
+    if not turn or not turn.get("measurementId") or turn["id"] != data.get("turnId"):
+        return {"ok": False}
+    with rooms_lock:
+        connection = connections.get(request.sid)
+    if not connection:
+        return {"ok": False}
+    socketio.emit("staff_received", turn["measurementId"], to=f"{connection[0]}:customer")
+    return {"ok": True}
 
 
 @socketio.on("suggest_reply")
