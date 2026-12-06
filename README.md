@@ -1,144 +1,92 @@
 # SignBridge
 
-Nguyên mẫu hỗ trợ giao tiếp tại quầy F&B bằng ngôn ngữ ký hiệu Việt Nam (VSL). Khách ra dấu trước webcam, còn nhân viên xem yêu cầu và gửi phản hồi bằng văn bản. Model LSTM đi kèm nhận diện **25 nhãn**, mỗi nhãn tương ứng với một ký hiệu hoặc cụm động tác đã định nghĩa.
+SignBridge hỗ trợ giao tiếp bằng Ngôn ngữ ký hiệu Việt Nam (VSL) tại quầy F&B. Khách ra dấu trước webcam, xác nhận kết quả rồi gửi yêu cầu. Nhân viên đọc câu tiếng Việt được ghép theo luật và trả lời bằng văn bản. Bản phát hành nhận diện [25 nhãn ký hiệu](models/release/vocabulary.json) trong phạm vi nghiệp vụ tại quầy.
 
-## Cài đặt và chạy trên Windows
+## Dùng thử
 
-Cần Python 3.11 và webcam gắn với máy chạy Flask. Mở PowerShell ở thư mục gốc của dự án.
+1. Mở trang SignBridge và chọn **Mở màn hình khách** và **Mở màn hình nhân viên** trong cùng phiên.
+2. Ở màn hình khách, bấm **Bắt đầu ký hiệu**, cấp quyền webcam nếu được hỏi, thực hiện một ký hiệu rồi bấm **Xong ký hiệu**.
+3. Chọn **Xác nhận** hoặc **Thực hiện lại**. Có thể xác nhận nhiều ký hiệu trước khi bấm **Gửi yêu cầu**.
+4. Ở màn hình nhân viên, đọc câu ghép và các ký hiệu gốc. Chọn câu trả lời nhanh, tự soạn, hoặc dùng **Gợi ý tại quầy → Đưa vào ô soạn** để chỉnh sửa trước khi gửi.
+5. Kiểm tra phản hồi trên màn hình khách.
 
-```powershell
-git clone https://github.com/GtleFish/signbridge.git signbridge
-cd signbridge
-```
+Trên Render, cần mở link mời trước. Để dùng hai thiết bị trong cùng phiên, gửi đường dẫn màn hình khách hoặc nhân viên có `?room=…` cho người còn lại sau khi họ đã mở link mời. Các phiên lưu trong bộ nhớ của máy chủ và hết hiệu lực khi dịch vụ khởi động lại.
 
-Nếu đã có mã nguồn, chạy trực tiếp các lệnh sau từ thư mục dự án.
+## Chạy local
+
+Cần Python 3.11, webcam trên thiết bị khách và Internet ở lần cài thư viện, tải tài nguyên MediaPipe đầu tiên. Mở PowerShell ở thư mục gốc của repo.
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m src.web.browser_assets
+$env:SIGNBRIDGE_SERVER_CAMERA = "0"
 .\.venv\Scripts\python.exe -m src.web.app
 ```
 
-Lần thiết lập đầu tiên cần Internet để cài thư viện và tải MediaPipe cho Python và trình duyệt. Bộ nhận diện và hai màn hình có thể chạy trên mạng nội bộ sau khi thiết lập. Mở [trang chọn màn hình](http://127.0.0.1:5000/) hoặc mở trực tiếp [màn hình khách](http://127.0.0.1:5000/customer) và [màn hình nhân viên](http://127.0.0.1:5000/staff).
+Mở [trang chọn màn hình](http://127.0.0.1:5000/), [màn hình khách](http://127.0.0.1:5000/customer) hoặc [màn hình nhân viên](http://127.0.0.1:5000/staff). `SIGNBRIDGE_SERVER_CAMERA=0` dùng cùng chế độ nhận diện trong trình duyệt như Render.
 
-- **Khách hàng** bấm **Bắt đầu ký hiệu**, thực hiện trọn cụm động tác rồi bấm **Xong ký hiệu**. Hệ thống đề xuất tối đa một nhãn cho mỗi lượt hoặc yêu cầu ra dấu lại. Khách xác nhận các ký hiệu rồi bấm **Gửi yêu cầu** khi đã đủ ý.
-- **Nhân viên** chọn câu trả lời nhanh hoặc nhập văn bản rồi bấm **Gửi cho khách**.
-
-Máy chủ mặc định lắng nghe ở `127.0.0.1:5000`. Để dùng hai thiết bị trong LAN nội bộ, đặt `$env:SIGNBRIDGE_HOST = "0.0.0.0"` trước khi chạy, rồi mở `http://<IP-máy-chủ>:5000` trên thiết bị còn lại. Hai đường dẫn phục vụ vai trò giao diện của một quầy.
-
-### Phiên giao tiếp riêng
-
-Các phiên có yêu cầu và phản hồi riêng. Khi truy cập trực tiếp máy chủ qua địa chỉ nội bộ, đường dẫn `/customer` và `/staff` mở phiên mặc định.
-
-Khi mở link mời công khai, mỗi trình duyệt tự nhận một phiên riêng. Mở lại link mời trên cùng trình duyệt sẽ về phiên cũ khi phiên còn hiệu lực. Để người khác cùng vào phiên, gửi đường dẫn khách hoặc nhân viên có `?room=…` sau khi họ đã mở link mời.
-
-Ở màn hình khách, chọn **Dùng webcam trên thiết bị này** để nhận diện trong trình duyệt qua HTTPS hoặc localhost. Khi vào qua link mời công khai, màn hình khách tự dùng chế độ này. Sau khi khách cấp quyền camera, trình duyệt chạy MediaPipe và LSTM trên thiết bị, vẽ khung xương tay, rồi gửi nhãn và điểm tin cậy cho máy chủ để khách xác nhận. Khung hình và landmark được xử lý tại thiết bị.
-
-Chế độ webcam trình duyệt tự sửa ảnh gương cho cả hình xem trước và khung hình đưa vào MediaPipe.
-
-Các trình duyệt có thể nhận diện đồng thời. Chế độ webcam gắn với máy chủ hỗ trợ một lượt ký hiệu tại một thời điểm và dùng cho chức năng ghi clip demo. Dữ liệu phiên lưu trong bộ nhớ và bị xóa khi máy chủ khởi động lại. Hãy chia sẻ đường dẫn phiên với người tham gia.
-
-Nếu chạy mọi lượt nhận diện trong trình duyệt, đặt `SIGNBRIDGE_SERVER_CAMERA=0` trước khi chạy Flask để webcam của laptop cũng có thể được trình duyệt sử dụng.
-
-### Gợi ý phản hồi tại quầy
-
-SignBridge nhóm các ký hiệu đã xác nhận theo ý định và ghép thành câu tiếng Việt theo mẫu. Nhân viên có thể bấm **Đưa vào ô soạn** để dùng gợi ý tại quầy, chỉnh sửa rồi gửi cho khách.
-
-## Docker và CI/CD
-
-Chạy từ thư mục gốc trên máy có Docker và Docker Compose. Image CI chạy trên Linux x86-64, kèm model phát hành và MediaPipe Hand Landmarker.
+### Docker
 
 ```sh
 docker compose up --build -d
 ```
 
-Mở [SignBridge](http://127.0.0.1:5000/) để mở hai màn hình và thử trao đổi bằng webcam của thiết bị khách. Trên máy Linux có webcam tại `/dev/video0`, dùng cấu hình bổ sung để cấp webcam cho container.
+Mở [SignBridge](http://127.0.0.1:5000/). Nếu màn hình khách có ô **Dùng webcam trên thiết bị này**, bật ô đó để dùng camera của trình duyệt. Trên Linux, nếu cần webcam máy chủ tại `/dev/video0`, dùng cấu hình bổ sung.
 
 ```sh
 docker compose -f compose.yaml -f compose.camera.yaml up --build -d
 ```
 
-Để dùng hai thiết bị trong cùng LAN, đặt `SIGNBRIDGE_BIND=0.0.0.0` trong tệp `.env` ở thư mục gốc rồi chạy lại Compose. Có thể đặt `SIGNBRIDGE_DEMO_RECORDING` trong cùng tệp. Video demo được lưu tại `data/demo_recordings/` trên máy chủ.
+### Hai thiết bị trong LAN
 
-[GitHub Actions](.github/workflows/docker.yml) build và chạy thử container trên pull request và khi cập nhật `main`. Sau khi kiểm tra thành công trên `main`, workflow phát hành image lên `ghcr.io/gtlefish/signbridge` với hai tag `latest` và `sha-<commit>`.
+Với Flask, đặt `$env:SIGNBRIDGE_HOST = "0.0.0.0"` trước khi chạy. Với Compose, đặt `SIGNBRIDGE_BIND=0.0.0.0` trong tệp `.env` rồi khởi động lại container. Thiết bị thứ hai mở địa chỉ IP LAN của máy chủ ở cổng 5000.
 
-Để cập nhật máy chạy SignBridge, đặt `SIGNBRIDGE_IMAGE=ghcr.io/gtlefish/signbridge:latest` trong `.env` rồi chạy các lệnh dưới đây. Nếu package ở chế độ riêng tư, đăng nhập GHCR trước khi pull.
+Camera trình duyệt cần **HTTPS hoặc localhost**. Một cấu hình LAN đơn giản là mở màn hình khách tại `localhost` trên máy có webcam và mở màn hình nhân viên qua địa chỉ LAN trên thiết bị thứ hai. Nếu màn hình khách chạy trên thiết bị khác và dùng webcam của thiết bị đó, hãy mở qua HTTPS.
 
-```sh
-docker compose pull
-docker compose up -d --no-build
-```
+## Kiến trúc
 
-Nếu máy có webcam Linux, thêm `-f compose.yaml -f compose.camera.yaml` sau `docker compose` ở cả hai lệnh. Workflow tự phát hành image, còn máy chạy SignBridge được cập nhật khi thực hiện các lệnh trên.
+- **Trình duyệt khách** dùng MediaPipe Hand Landmarker để trích điểm mốc, sau đó chạy LSTM trên cửa sổ 16 mẫu × 252 đặc trưng. Khung hình và điểm mốc được xử lý trên thiết bị. Trình duyệt gửi nhãn và điểm tin cậy để khách xác nhận.
+- **Flask và Socket.IO** phục vụ ứng dụng và đồng bộ yêu cầu, phản hồi theo phiên.
+- **Trình duyệt nhân viên** nhóm các nhãn đã xác nhận theo nghiệp vụ, ghép câu tiếng Việt và hiển thị gợi ý phản hồi theo mẫu. Ví dụ, `IT_CAY` và `IT_DA` tạo thành “Khách yêu cầu ít cay, ít đá.”
 
-### Triển khai từ GitHub lên Render
+Bộ mô hình trong [`models/release/`](models/release/) gồm `vsl_model.keras`, `actions.npy` và `vocabulary.json`. Nếu cần chạy một bộ thử nghiệm, đặt `SIGNBRIDGE_MODEL_DIR` trỏ tới thư mục có đủ ba tệp tương ứng.
 
-Kết nối repo GitHub với Render và tạo **Blueprint** từ nhánh `main`. Tệp [`render.yaml`](render.yaml) cấu hình Docker Web Service, nhận diện trong trình duyệt và tự triển khai sau khi GitHub Actions kiểm tra thành công. Blueprint chọn gói Free, có thể chờ lâu hơn khi mở lại sau khoảng thời gian không sử dụng.
+## Triển khai và CI/CD
 
-Render tạo khóa `SIGNBRIDGE_PUBLIC_INVITE` trong mục **Environment** của dịch vụ. Gửi cho người dùng đường dẫn `https://<tên-dịch-vụ>.onrender.com/join#<khóa-mời>`. Sau khi mở link, mỗi trình duyệt sẽ có phiên riêng. Phiên lưu trong bộ nhớ của một worker và hết hiệu lực khi dịch vụ khởi động lại.
+[GitHub Actions](.github/workflows/docker.yml) build Docker và kiểm tra cả chế độ local lẫn cấu hình cloud. Khi `main` vượt qua kiểm tra, workflow phát hành image `ghcr.io/gtlefish/signbridge` với tag `latest` và `sha-<commit>`. Nếu tự vận hành bằng Compose, đặt `SIGNBRIDGE_IMAGE` trỏ tới tag muốn dùng, đăng nhập GHCR nếu package riêng tư, rồi chạy `docker compose pull` và `docker compose up -d --no-build`.
 
-## Cấu trúc dự án
+Render lấy mã từ nhánh `main`. [`render.yaml`](render.yaml) tạo Docker Web Service và bật tự triển khai sau khi CI thành công. Tạo Blueprint từ repo nếu cần dựng dịch vụ mới. Khóa `SIGNBRIDGE_PUBLIC_INVITE` nằm trong phần **Environment** trên Render. Người thử mở link dạng `https://<tên-dịch-vụ>.onrender.com/join#<khóa-mời>`. Dịch vụ gói Free có thể mất thêm thời gian để khởi động lại sau khi không sử dụng.
 
-- [`src/web/`](src/web/) chứa ứng dụng Flask, Socket.IO, luồng webcam và hai giao diện.
-- [`src/web/config/presets.json`](src/web/config/presets.json) chứa các câu trả lời nhanh của quầy.
-- [`models/release/`](models/release/) chứa model LSTM, thứ tự nhãn và [từ vựng của 25 nhãn](models/release/vocabulary.json).
-- [`src/data/`](src/data/) và [`src/training/`](src/training/) chứa công cụ thu thập, trích landmark và huấn luyện.
-- [`src/inference/`](src/inference/) và [`test_accuracy.py`](test_accuracy.py) chứa công cụ thử nghiệm nhận diện.
+## Kiểm thử và kết quả
 
-Model mặc định nạp ba tệp đi cùng nhau là `vsl_model.keras`, `actions.npy` và `vocabulary.json`. Để thử bộ model khác, đặt `SIGNBRIDGE_MODEL_DIR` trỏ tới thư mục chứa bộ tệp đó trước khi chạy Flask.
+Thử luồng webcam đầy đủ trên hai màn hình cùng phiên. Có thể dùng ba tình huống **Mang về**, **Ít cay và ít đá**, **Hỏi giá rồi Chuyển khoản** để kiểm tra nhận diện, câu ghép và phản hồi.
 
-## Kiểm thử nhận diện
+Bản phát hành chốt đúng **91/125 clip demo webcam** và **83/92 clip gốc** khi phát lại ngoại tuyến. Các tập này chia theo clip. Trong một phép thử riêng, mô hình LSTM huấn luyện lại từ đầu chốt đúng **3/25 clip của một người ký được giữ ngoài tập huấn luyện**, chốt sai 2 và yêu cầu ký lại 20. Đây là kết quả của checkpoint thử nghiệm trên một người ký.
+
+Để kiểm tra dự đoán theo cửa sổ của một video, chạy lệnh sau và thay đường dẫn, mã nhãn bằng video cần thử.
 
 ```powershell
 .\.venv\Scripts\python.exe test_accuracy.py "C:\video\bao_nhieu_tien.mp4" BAO_NHIEU_TIEN
 ```
 
-Webcam được yêu cầu chạy ở 30 FPS. Chuỗi landmark liên tục được quy về 30 mẫu/giây trước khi vào LSTM để giảm ảnh hưởng khi tốc độ webcam dao động. Trong trang chẩn đoán, `tracking_fps` là tốc độ xử lý đo được và `camera_reported_fps` là tốc độ driver báo.
+Trong chế độ webcam máy chủ, [`/api/performance`](http://127.0.0.1:5000/api/performance) trả số liệu như `tracking_fps` và `camera_reported_fps`.
 
-Lệnh trên kiểm tra dự đoán từng cửa sổ trên một video. Để kiểm tra chốt cụm, dùng luồng **Bắt đầu ký hiệu → Xong ký hiệu** trên web. Xem số liệu FPS xử lý, FPS video và độ trễ suy luận tại [api/performance](http://127.0.0.1:5000/api/performance).
+## Dữ liệu và tái lập
 
-## Huấn luyện model
-
-Đặt clip MP4 hoặc MOV vào `new_data/<NHÃN>/`, mỗi video là một lần ghi độc lập. Mẫu đặt trực tiếp dưới `new_data/` với tên trùng nhãn được giữ cho tập train.
+Mã trích điểm mốc và huấn luyện nằm trong [`src/data/`](src/data/) và [`src/training/`](src/training/). Để thử pipeline huấn luyện theo clip, đặt video MP4 hoặc MOV trong `new_data/<NHÃN>/` rồi chạy:
 
 ```powershell
 .\.venv\Scripts\python.exe extract_new_data.py models/training
 .\.venv\Scripts\python.exe -m src.training.train_model models/training
 ```
 
-Pipeline loại clip trùng nội dung, chia theo clip gốc thành train, validation và test, sau đó tạo các cửa sổ 30 frame. Bản `augmented` tạo thêm một biến thể cho mỗi cửa sổ train bằng cách đổi nhẹ tốc độ, xoay và thêm nhiễu landmark. Vận tốc được tính lại sau biến đổi. Hai bản `baseline` và `augmented` dùng chung validation và test.
+Pipeline này so sánh hai biến thể LSTM cửa sổ 30 khung hình trên cùng phân hoạch, ghi `split.json` và `evaluation.json`. Với phép thử người ký mới, hãy để toàn bộ video của người đó **ngoài cây thư mục dùng để trích dữ liệu huấn luyện**, kể cả các tệp đặt thẳng trong `new_data/`. Chỉ chạy tập đó sau khi chốt checkpoint bằng validation. Dữ liệu thô, báo cáo Word và CSV từng lượt được lưu riêng ngoài repo.
 
-Kết quả gồm `split.json`, `evaluation.json` và bộ model tương ứng dưới mỗi thư mục thử nghiệm. Chọn bộ theo macro F1 trên validation, dùng test để báo cáo và sao chép đồng bộ cả ba tệp vào `models/release/` khi phát hành. Kết quả trên các clip của cùng người quay cần được bổ sung bằng thử nghiệm webcam với người mới.
-
-Để huấn luyện một bản thử nghiệm cho webcam có FPS thấp và so sánh với model mặc định, chạy:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.training.train_model models/training --webcam --output models/training-webcam
-```
-
-Bản thử nghiệm thêm cửa sổ mô phỏng 15 và 24 FPS vào tập train, chọn checkpoint theo macro F1 trên validation mô phỏng 15 FPS, rồi so sánh hai model ở 15, 24 và 30 FPS trên cùng tập test. Bộ model thử nghiệm nằm dưới `models/training-webcam/webcam/`.
-
-## Ghi và kiểm thử phiên demo webcam
-
-Ghi video demo mặc định tắt. Để bật lại khi cần thu dữ liệu, đặt `$env:SIGNBRIDGE_DEMO_RECORDING = "1"` trước khi khởi động Flask. Khi chế độ ghi được bật, ở màn hình `/customer`, bấm **Bắt đầu ký hiệu** để quay và **Xong ký hiệu** để lưu. Có thể chọn trước **Nhãn đúng để chấm clip**. Mỗi lượt đã lưu có một thư mục dưới `data/demo_recordings/`, chứa `gesture.mp4` và `clip.json` với nhãn nếu có, thời điểm từng khung hình và kết quả nhận diện trực tiếp. Clip vượt giới hạn 8 giây hoặc 192 MiB được đánh dấu cắt ngắn và được loại khi tính điểm. Các clip nằm trên máy chạy Flask, ngoài dữ liệu train mặc định.
-
-Để tắt ghi video, đặt `$env:SIGNBRIDGE_DEMO_RECORDING = "0"` trước khi khởi động Flask. Nếu muốn chấm clip đã quay khi chưa chọn nhãn, điền mã nhãn đúng vào `expected_label` trong `clip.json` trước khi chạy đánh giá. Clip chưa gắn nhãn vẫn được phát lại và báo dự đoán riêng.
-
-Chạy đánh giá trên các clip đã ghi:
+Để thu clip demo cục bộ, bật `SIGNBRIDGE_SERVER_CAMERA=1` và `SIGNBRIDGE_DEMO_RECORDING=1` trước khi chạy Flask. Mỗi lượt được lưu dưới `data/demo_recordings/` cùng `gesture.mp4` và `clip.json`. Đặt lại `SIGNBRIDGE_DEMO_RECORDING=0` khi thu xong. Dùng lệnh dưới đây để phát lại và chấm các clip đã gắn nhãn.
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.inference.evaluate_demo
 ```
 
-Báo cáo JSON trong `data/demo_recordings/` gồm nhãn đúng, kết quả trực tiếp và kết quả khi chạy lại video, cùng số lượt chốt đúng, chốt sai và yêu cầu làm lại. Phát lại dùng nhịp khung hình đã lưu và cùng quy tắc chốt với ứng dụng. Video nén, trạng thái theo dõi khởi tạo riêng cho mỗi clip và lịch xử lý trực tiếp có thể làm kết quả phát lại khác kết quả lúc quay. Dùng `--model-dir` để so sánh một bộ model khác trên cùng clip.
-
-### Hướng ảnh webcam
-
-Khi dùng model mặc định, Flask tự sửa ảnh gương của webcam trước khi nhận diện và lưu video. Nếu webcam xuất ảnh đúng chiều, đặt `$env:SIGNBRIDGE_UNMIRROR_CAMERA = "0"` trước khi chạy Flask. Nếu dùng model khác với webcam xuất ảnh gương, đặt biến này thành `"1"`. Kích thước cửa sổ nhận diện được đọc từ model.
-
-Với các clip cũ bị lật trái–phải, chạy lại công cụ đánh giá như dưới đây. Tùy chọn `--unmirror` giữ nguyên MP4 trên đĩa và bỏ qua việc lật với clip đã được đánh dấu `camera_unmirrored`.
-
-```powershell
-.\.venv\Scripts\python.exe -m src.inference.evaluate_demo --clips "C:\video\demo" --unmirror
-```
+Có thể truyền `--model-dir` để thử bộ mô hình khác, hoặc `--unmirror` để xử lý clip cũ bị lật trái–phải. Với webcam máy chủ xuất ảnh đúng chiều, đặt `SIGNBRIDGE_UNMIRROR_CAMERA=0` khi chạy Flask.
