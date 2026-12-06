@@ -17,6 +17,21 @@ Thumbs.db
 /SRS.md
 /docs/
 
+# Thesis reports, generated documents, and local authoring tools
+/reports/
+/report-tools/
+/outputs/
+/work/
+*.doc
+*.docx
+*.docm
+*.dotx
+*.pdf
+*.ppt
+*.pptx
+*.xlsx
+~$*
+
 # Credentials and local configuration
 apikey
 .env
